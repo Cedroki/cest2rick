@@ -1,0 +1,206 @@
+"""Construit assets/data.js à partir de toutes les sources locales.
+
+Sources (dossier data/) :
+  export/            export Letterboxd (CSV + listes)
+  rss.json           entrées récupérées par sync.py (flux RSS public, les plus récentes)
+  films_lb.json      films vus + note actuelle + affiche choisie (récupéré via ta session Letterboxd)
+  poster_paths.json  ancien relevé d'affiches (critiques uniquement), en secours
+  directors.json     photos des réalisateurs (fetch_directors.py)
+
+Usage : python scripts/build.py
+"""
+import csv
+import json
+import re
+import sys
+import time
+import unicodedata
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+EXPORT = DATA / "export"
+POSTERS = ROOT / "assets" / "posters"
+LB_IMG = "https://a.ltrbxd.com/resized/"
+
+
+def read_csv(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def load_json(name, default):
+    p = DATA / name
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
+
+
+def slugify(text):
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def read_list(path):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    meta = next(csv.DictReader(lines[1:3]))
+    start = next(i for i, l in enumerate(lines) if l.startswith("Position,"))
+    return {
+        "slug": path.stem,
+        "title": meta["Name"].strip(),
+        "description": meta.get("Description", "").strip(),
+        "films": [f'{f["Name"]} ({f["Year"]})' for f in csv.DictReader(lines[start:])],
+    }
+
+
+class Films:
+    def __init__(self):
+        self.by_key = {}
+
+    def get(self, title, year):
+        key = f"{title} ({year})"
+        if key not in self.by_key:
+            self.by_key[key] = {
+                "key": key, "title": title, "year": str(year), "url": None,
+                "ratings": [],  # (date, note) : la plus récente gagne
+                "reviews": [], "theater": False, "watched": None, "poster_src": None,
+            }
+        return self.by_key[key]
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    films = Films()
+
+    # --- Export Letterboxd ---
+    for r in read_csv(EXPORT / "watched.csv"):
+        f = films.get(r["Name"], r["Year"])
+        f["url"] = r["Letterboxd URI"]
+        f["watched"] = r["Date"]
+    for r in read_csv(EXPORT / "ratings.csv"):
+        f = films.get(r["Name"], r["Year"])
+        f["url"] = f["url"] or r["Letterboxd URI"]
+        if num(r["Rating"]) is not None:
+            f["ratings"].append((r["Date"], num(r["Rating"])))
+    for r in read_csv(EXPORT / "diary.csv"):
+        f = films.get(r["Name"], r["Year"])
+        d = r["Watched Date"] or r["Date"]
+        if num(r["Rating"]) is not None:
+            f["ratings"].append((d, num(r["Rating"])))
+        if "au cinema" in r["Tags"].lower():
+            f["theater"] = True
+        f["watched"] = max(f["watched"] or "", d)
+    for r in read_csv(EXPORT / "reviews.csv"):
+        text = r["Review"].replace("\r", "").strip()
+        if not text:
+            continue
+        f = films.get(r["Name"], r["Year"])
+        d = r["Watched Date"] or r["Date"]
+        theater = "au cinema" in r["Tags"].lower()
+        f["theater"] |= theater
+        f["reviews"].append({"date": d, "rating": num(r["Rating"]), "text": text,
+                             "rewatch": r["Rewatch"] == "Yes", "theater": theater, "url": r["Letterboxd URI"]})
+
+    # --- Flux RSS (entrées plus récentes que l'export) ---
+    for e in load_json("rss.json", []):
+        f = films.get(e["title"], e["year"])
+        d = e["watched"]
+        f["watched"] = max(f["watched"] or "", d)
+        f["url"] = f["url"] or e["link"]
+        if e["rating"] is not None:
+            f["ratings"].append((d, e["rating"]))
+        f["theater"] |= e.get("theater", False)
+        if e.get("poster") and not f["poster_src"]:
+            f["poster_src"] = e["poster"]
+        if e["text"] and not any(rv["date"] == d for rv in f["reviews"]):
+            f["reviews"].append({"date": d, "rating": e["rating"], "text": e["text"], "rewatch": e["rewatch"],
+                                 "theater": e.get("theater", False), "url": e["link"]})
+
+    # --- Relevé via ta session : note actuelle + affiche choisie ---
+    lb_file = DATA / "films_lb.json"
+    lb_date = datetime.fromtimestamp(lb_file.stat().st_mtime).strftime("%Y-%m-%d") if lb_file.exists() else ""
+    for e in load_json("films_lb.json", []):
+        if e["name"] not in films.by_key:
+            continue  # film absent de l'export et du RSS : ignoré
+        f = films.by_key[e["name"]]
+        if e.get("rating") is not None:
+            f["ratings"].append((lb_date, e["rating"]))
+        if e.get("poster"):
+            f["poster_src"] = LB_IMG + e["poster"] + "-0-600-0-900-crop.jpg"
+    for name, path in load_json("poster_paths.json", {}).items():
+        if name in films.by_key and not films.by_key[name]["poster_src"]:
+            films.by_key[name]["poster_src"] = LB_IMG + path + "-0-600-0-900-crop.jpg"
+
+    # --- Affiches : téléchargées une fois, re-téléchargées si l'affiche choisie change ---
+    POSTERS.mkdir(parents=True, exist_ok=True)
+    sources = load_json("poster_sources.json", {})
+    downloaded = 0
+    for f in films.by_key.values():
+        f["slug"] = slugify(f["key"])
+        src = f.pop("poster_src")
+        dest = POSTERS / f'{f["slug"]}.jpg'
+        if src and (not dest.exists() or sources.get(f["key"]) not in (None, src)):
+            try:
+                req = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=20) as resp:
+                    dest.write_bytes(resp.read())
+                downloaded += 1
+                time.sleep(0.1)
+            except Exception as ex:  # noqa: BLE001
+                print("affiche KO :", f["key"], ex)
+        if src:
+            sources[f["key"]] = src
+        f["poster"] = f"assets/posters/{dest.name}" if dest.exists() else None
+    (DATA / "poster_sources.json").write_text(json.dumps(sources, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    # --- Critiques structurées (data/structured/*.json) et plans de film ---
+    structured = {}
+    for p in sorted((DATA / "structured").glob("*.json")):
+        structured.update(json.loads(p.read_text(encoding="utf-8")))
+    stills = load_json("stills.json", {})
+
+    # --- Mise en forme finale ---
+    out = []
+    for f in films.by_key.values():
+        f["reviews"].sort(key=lambda r: r["date"], reverse=True)
+        for r in f["reviews"]:
+            s = structured.get(f'{f["key"]}|{r["date"]}')
+            if s:
+                r["s"] = s
+        f["verdict"] = next((r["s"]["v"] for r in f["reviews"] if "s" in r), None)
+        f["still"] = stills.get(f["key"])
+        f["rating"] = max(f.pop("ratings"), default=(None, None))[1]
+        f["last"] = f["reviews"][0]["date"] if f["reviews"] else (f["watched"] or "")
+        out.append(f)
+    out.sort(key=lambda f: f["last"], reverse=True)
+
+    lists = [l for l in (read_list(p) for p in sorted((EXPORT / "lists").glob("*.csv"))) if l["films"]]
+    directors = load_json("directors.json", {})
+    for l in lists:
+        if l["slug"] in directors:
+            l["director"] = directors[l["slug"]]
+
+    data = {
+        "updated": datetime.now().strftime("%Y-%m-%d"),
+        "stats": {
+            "watched": len(out),
+            "reviews": sum(len(f["reviews"]) for f in out),
+            "theater": sum(f["theater"] for f in out),
+        },
+        "films": out,
+        "lists": lists,
+    }
+    (ROOT / "assets" / "data.js").write_text("window.SITE_DATA = " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8")
+    print(f"{len(out)} films, {data['stats']['reviews']} critiques, {len(lists)} listes, "
+          f"{sum(1 for f in out if f['poster'])} affiches ({downloaded} nouvelles)")
+
+
+if __name__ == "__main__":
+    main()

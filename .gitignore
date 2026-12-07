@@ -1,0 +1,4 @@
+# Données brutes Letterboxd (export personnel, profil) : restent sur le PC
+data/
+__pycache__/
+*.pyc
