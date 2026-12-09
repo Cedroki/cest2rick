@@ -17,7 +17,7 @@ STORE = ROOT / "data" / "rss.json"
 
 
 def tag(item, name):
-    m = re.search(rf"<{name}>(.*?)</{name}>", item, re.S)
+    m = re.search(rf"<{name}(?:\s[^>]*)?>(.*?)</{name}>", item, re.S)  # <guid isPermaLink="false"> a des attributs
     return html.unescape(m.group(1).strip()) if m else ""
 
 
@@ -36,12 +36,20 @@ def main():
     req = urllib.request.Request(RSS_URL, headers={"User-Agent": "Mozilla/5.0"})
     feed = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
     store = json.loads(STORE.read_text(encoding="utf-8")) if STORE.exists() else []
-    known = {e["guid"] for e in store}
+    for e in store:  # anciennes entrées enregistrées sans guid (bug corrigé)
+        if not e.get("guid") and e.get("link"):
+            e["guid"] = e["link"]
+    known = {e["guid"] for e in store if e["guid"]}
+    seen = {(e["title"], e["year"], e["watched"], e["rating"]) for e in store}
     added = []
     for item in feed.split("<item>")[1:]:
         guid = tag(item, "guid")
         title = tag(item, "letterboxd:filmTitle")
         if not title or guid in known:
+            continue
+        rk = (title, tag(item, "letterboxd:filmYear"), tag(item, "letterboxd:watchedDate") or "",
+              float(tag(item, "letterboxd:memberRating")) if tag(item, "letterboxd:memberRating") else None)
+        if rk in seen:
             continue
         desc = re.search(r"<description>(.*?)</description>", item, re.S)
         desc = desc.group(1) if desc else ""

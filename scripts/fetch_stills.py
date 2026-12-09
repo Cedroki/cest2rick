@@ -33,6 +33,11 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     store_path = ROOT / "data" / "stills.json"
     store = json.loads(store_path.read_text(encoding="utf-8")) if store_path.exists() else {}
+    for f in data["films"]:  # films récents absents de films_lb : slug tiré du lien Letterboxd
+        if f["key"] not in lb:
+            m = re.search(r"/film/([^/]+)/", " ".join([f.get("url") or ""] + [r.get("url") or "" for r in f["reviews"]]))
+            if m:
+                lb[f["key"]] = m.group(1)
     todo = [f for f in data["films"] if f["reviews"] and f["key"] not in store and f["key"] in lb]
     print(len(todo), "films à traiter")
     for n, f in enumerate(todo, 1):
