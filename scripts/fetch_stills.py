@@ -1,7 +1,8 @@
-"""Télécharge un grand plan (backdrop) pour chaque film critiqué, depuis sa page Letterboxd.
+"""Télécharge un grand plan (backdrop) pour chaque film critiqué, depuis la page de ta critique
+Letterboxd (/cest2rick/film/<slug>/) : c'est là qu'apparaît la bannière que tu as choisie.
 
 Écrit assets/stills/<slug>.jpg et data/stills.json ({"Titre (Année)": "assets/stills/x.jpg"}).
-Usage : python scripts/fetch_stills.py
+Usage : python scripts/fetch_stills.py [--all]   (--all : re-télécharge aussi les films déjà traités)
 """
 import json
 import re
@@ -38,18 +39,19 @@ def main():
             m = re.search(r"/film/([^/]+)/", " ".join([f.get("url") or ""] + [r.get("url") or "" for r in f["reviews"]]))
             if m:
                 lb[f["key"]] = m.group(1)
-    todo = [f for f in data["films"] if f["reviews"] and f["key"] not in store and f["key"] in lb]
+    redo = "--all" in sys.argv
+    todo = [f for f in data["films"] if f["reviews"] and (redo or f["key"] not in store) and f["key"] in lb]
     print(len(todo), "films à traiter")
     for n, f in enumerate(todo, 1):
         try:
-            page = get(f"https://letterboxd.com/film/{lb[f['key']]}/").decode("utf-8", "ignore")
+            page = get(f"https://letterboxd.com/cest2rick/film/{lb[f['key']]}/").decode("utf-8", "ignore")
             m = re.search(r'data-backdrop="([^"?]+)', page)
             if m:
                 dest = out_dir / f"{slugify(f['key'])}.jpg"
                 dest.write_bytes(get(m.group(1)))
                 store[f["key"]] = f"assets/stills/{dest.name}"
             else:
-                store[f["key"]] = None
+                store.setdefault(f["key"], None)
         except Exception as e:  # noqa: BLE001
             print("KO", f["key"], e)
         if n % 25 == 0:

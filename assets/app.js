@@ -127,40 +127,39 @@
   function home() {
     const une = bySlug[A_LA_UNE];
     const last = reviewed.find(f => f !== une) || reviewed[0];
-    const uneS = une && (une.reviews.find(r => r.s) || {}).s;
-    const excerpt = last.reviews[0].text.replace(/\s+/g, " ").trim();
     const favs = reviewed.filter(f => f.rating === 5).slice(0, 14);
     const s = DATA.stats;
     setTimeout(bindBubbles);
+    const art = ARTICLES[0];
+    // Carte d'une critique mise en avant (à la une / dernière), même format pour les deux
+    const feat = (f, label) => {
+      const sum = (f.reviews.find(r => r.s) || {}).s;
+      const txt = sum ? sum.b : f.reviews[0].text.replace(/\s+/g, " ").trim();
+      return `
+      <a class="feat" href="#/film/${f.slug}">
+        <img src="${esc(f.still || f.poster)}" alt="">
+        <div class="feat-txt">
+          <div class="label">${label}</div>
+          <h2>${esc(f.title)}</h2>
+          <div class="feat-meta">${esc(f.year)} ${verdict(f.verdict)} ${stars(f.rating)}</div>
+          <p>« ${esc(txt.length > 160 ? txt.slice(0, 160) + "…" : txt)} »</p>
+        </div>
+      </a>`;
+    };
     return `
-      ${une ? `
-      <a class="une" href="#/film/${une.slug}">
-        <img src="${esc(une.still || une.poster)}" alt="">
+      ${art ? `
+      <a class="une une-art" href="#/article/${art.slug}">
+        <img src="${esc(art.cover)}" alt="">
         <div class="une-txt">
-          <div class="label">À la une</div>
-          <h1>${esc(une.title)}</h1>
-          <div class="une-meta">${esc(une.year)} ${verdict(une.verdict)} ${stars(une.rating)}</div>
-          ${uneS ? `<p>« ${esc(uneS.b)} »</p>` : ""}
-          <span class="btn">Lire la critique</span>
+          <div class="label">Article · ${esc(art.kicker)}</div>
+          <h1>${esc(art.title)}</h1>
+          <p>${esc(art.subtitle)}</p>
+          <span class="btn">Lire l'article</span>
         </div>
       </a>` : ""}
-      <div class="top${ARTICLES.length ? " has-side" : ""}">
-      <section class="hero">
-        <a href="#/film/${last.slug}">${poster(last, true)}</a>
-        <div>
-          <div class="label">Dernière critique</div>
-          <h1>${esc(last.title)}</h1>
-          <div class="meta">${esc(last.year)} · ${stars(last.rating)}</div>
-          <p class="excerpt">${esc(excerpt.length > 220 ? excerpt.slice(0, 220) + "…" : excerpt)}</p>
-          <a class="btn" href="#/film/${last.slug}">Lire la critique</a>
-        </div>
-      </section>
-      ${ARTICLES.length ? `
-      <aside class="side-articles">
-        <div class="label">Articles</div>
-        ${ARTICLES.slice(0, 2).map(articleCard).join("")}
-        <a class="side-more" href="#/articles">Tous les articles →</a>
-      </aside>` : ""}
+      <div class="feats">
+        ${une ? feat(une, "À la une") : ""}
+        ${feat(last, "Dernière critique")}
       </div>
       <p class="statline"><b>${s.watched}</b> films vus · <b>${s.reviews}</b> critiques · <b>${s.theater}</b> en salle</p>
 
