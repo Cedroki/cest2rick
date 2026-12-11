@@ -121,13 +121,29 @@
   addEventListener("scroll", () => document.querySelectorAll(".dir.open").forEach(o => o.classList.remove("open")), { passive: true });
 
   /* ---------- Pages ---------- */
+  // Critique « À la une » de l'accueil : slug de la page du film (#/film/<slug>)
+  const A_LA_UNE = "dune-part-three-2026";
+
   function home() {
-    const last = reviewed[0];
+    const une = bySlug[A_LA_UNE];
+    const last = reviewed.find(f => f !== une) || reviewed[0];
+    const uneS = une && (une.reviews.find(r => r.s) || {}).s;
     const excerpt = last.reviews[0].text.replace(/\s+/g, " ").trim();
     const favs = reviewed.filter(f => f.rating === 5).slice(0, 14);
     const s = DATA.stats;
     setTimeout(bindBubbles);
     return `
+      ${une ? `
+      <a class="une" href="#/film/${une.slug}">
+        <img src="${esc(une.still || une.poster)}" alt="">
+        <div class="une-txt">
+          <div class="label">À la une</div>
+          <h1>${esc(une.title)}</h1>
+          <div class="une-meta">${esc(une.year)} ${verdict(une.verdict)} ${stars(une.rating)}</div>
+          ${uneS ? `<p>« ${esc(uneS.b)} »</p>` : ""}
+          <span class="btn">Lire la critique</span>
+        </div>
+      </a>` : ""}
       <div class="top${ARTICLES.length ? " has-side" : ""}">
       <section class="hero">
         <a href="#/film/${last.slug}">${poster(last, true)}</a>
