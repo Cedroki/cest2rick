@@ -536,11 +536,19 @@ body.is-article main { max-width: none; padding: 0 0 96px; }
   .une-art img { top: -32%; height: 132%; object-position: center bottom; }
   .une-art .une-txt p { display: none; }
   .une-art h1 { font-size: 24px; line-height: 1.1; }
-  .feats { grid-template-columns: 1fr; gap: 12px; margin: 12px 0 16px; }
-  .feat { aspect-ratio: auto; height: 170px; border-radius: 18px; }
-  .feat-txt { left: 16px; right: 16px; bottom: 14px; }
-  .feat .label { font-size: 10px; padding: 3px 10px; }
-  .feat h2 { font-size: 24px; margin: 6px 0 4px; }
-  .feat-meta { font-size: 13px; gap: 8px; }
-  .feat p { font-size: 14px; margin-top: 6px; -webkit-line-clamp: 1; }
+  .feats { grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 16px; }
+  .feat { aspect-ratio: auto; height: 230px; border-radius: 16px; }
+  .feat::after { background: linear-gradient(180deg, rgba(0,0,0,0) 10%, rgba(0,0,0,.88) 100%); }
+  .feat-txt { left: 12px; right: 12px; bottom: 12px; }
+  .feat .label { font-size: 9px; padding: 2px 8px; letter-spacing: .08em; }
+  .feat h2 { font-size: 19px; line-height: 1.1; margin: 6px 0 6px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .feat-meta { flex-wrap: wrap; font-size: 12px; gap: 4px 6px; }
+  .feat-meta .verdict { font-size: 10px; padding: 2px 8px; }
+  .feat p { display: none; }
+}
+
+/* Page film sur téléphone : les infos se calent sous la bannière, à côté du bas de l'affiche */
+@media (max-width: 800px) {
+  .review.has-still aside { align-items: end; }
+  .review.has-still .facts { padding-top: 60px; }
 }
