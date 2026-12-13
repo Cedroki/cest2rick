@@ -137,11 +137,12 @@
       const txt = sum ? sum.b : f.reviews[0].text.replace(/\s+/g, " ").trim();
       return `
       <a class="feat" href="#/film/${f.slug}">
-        <img src="${esc(f.still || f.poster)}" alt="">
+        <div class="label">${label}</div>
+        ${poster(f, true)}
         <div class="feat-txt">
-          <div class="label">${label}</div>
           <h2>${esc(f.title)}</h2>
-          <div class="feat-meta">${esc(f.year)} ${verdict(f.verdict)} ${stars(f.rating)}</div>
+          <div class="feat-meta">${esc(f.year)} ${verdict(f.verdict)}</div>
+          <div class="feat-stars">${stars(f.rating)}</div>
           <p>« ${esc(txt.length > 160 ? txt.slice(0, 160) + "…" : txt)} »</p>
         </div>
       </a>`;
