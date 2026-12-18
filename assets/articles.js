@@ -93,10 +93,10 @@ window.ARTICLES = [
 
           <div class="scale" data-scale>
             <div class="scale-btns" role="tablist">
-              <button data-w="0.15" data-c="Un téléphone : 15 centimètres de large. Le désert d'Arrakis tient dans la paume de la main, entre deux notifications.">Téléphone</button>
-              <button data-w="1.4" data-c="Une télévision : 1,40 mètre. Mieux, mais la pièce reste allumée, le canapé confortable, et la télécommande à portée de pouce.">Télévision</button>
-              <button data-w="12" data-c="Une salle classique : 12 mètres. L'image dépasse le champ de vision, on ne regarde plus l'écran, on est dedans.">Salle</button>
-              <button data-w="22" class="on" data-c="Un écran IMAX : 22 mètres de base. C'est là que j'ai revu The Odyssey en 70 mm, et que le film a enfin pris toute sa dimension.">IMAX</button>
+              <button data-w="0.15" data-r="2.17" data-f="19,5:9" data-c="Un téléphone : 15 centimètres de large. Le désert d'Arrakis tient dans la paume de la main, entre deux notifications.">Téléphone</button>
+              <button data-w="1.4" data-r="1.78" data-f="16:9" data-c="Une télévision : 1,40 mètre. Mieux, mais la pièce reste allumée, le canapé confortable, et la télécommande à portée de pouce.">Télévision</button>
+              <button data-w="12" data-r="2.39" data-f="2,39:1 (Scope)" data-c="Une salle classique : 12 mètres. L'image dépasse le champ de vision, on ne regarde plus l'écran, on est dedans.">Salle</button>
+              <button data-w="22" data-r="1.43" data-f="1,43:1 (IMAX 70 mm)" class="on" data-c="Un écran IMAX : 22 mètres de base. C'est là que j'ai revu The Odyssey en 70 mm, et que le film a enfin pris toute sa dimension.">IMAX</button>
             </div>
             <div class="scale-stage">
               <div class="scale-screen"><img src="${esc(still("The Odyssey (2026)") || still("Dune: Part Two (2024)"))}" alt=""></div>
@@ -162,7 +162,7 @@ window.ARTICLES = [
       </article>`;
     },
 
-    mount(root) {
+    mount(root, { esc }) {
       // 1. Comparateur d'échelle
       const scale = root.querySelector("[data-scale]");
       if (scale) {
@@ -170,15 +170,18 @@ window.ARTICLES = [
         const set = btn => {
           scale.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === btn));
           const w = +btn.dataset.w;                 // largeur de l'écran en mètres
+          const r = +btn.dataset.r;                 // format de l'écran (largeur / hauteur)
           const stage = scale.querySelector(".scale-stage");
           const avW = stage.clientWidth * 0.8, avH = stage.clientHeight - 70;
-          // tout doit tenir dans la scène : l'écran (21:9) et l'humain de 1,75 m
-          const pxPerM = Math.min(avW / (w + 0.6), avH / Math.max(1.75, w * 9 / 21 + 0.1));
+          // tout doit tenir dans la scène : l'écran (à son format) et l'humain de 1,75 m
+          // Salle et IMAX partagent la même échelle, pour que l'IMAX paraisse bien plus grand (et plus haut)
+          const big = w >= 10, fw = big ? 22 : w, fr = big ? 1.43 : r;
+          const pxPerM = Math.min(avW / (fw + 0.6), avH / Math.max(1.75, fw / fr + 0.1));
           screen.style.width = `${w * pxPerM}px`;
-          screen.style.height = `${w * pxPerM * 9 / 21}px`;
+          screen.style.height = `${w * pxPerM / r}px`;
           human.style.height = `${1.75 * pxPerM}px`;
           human.style.width = `${1.75 * pxPerM * 24 / 70}px`;
-          cap.textContent = btn.dataset.c;
+          cap.innerHTML = `<span class="scale-fmt">Format ${btn.dataset.f}</span>${esc(btn.dataset.c)}`;
         };
         scale.querySelectorAll("button").forEach(b => b.addEventListener("click", () => set(b)));
         set(scale.querySelector("button.on"));

@@ -560,3 +560,4 @@ body.is-article main { max-width: none; padding: 0 0 96px; }
   .feat-stars { font-size: 14px; margin-top: 4px; }
   .feat p { display: none; }
 }
+.scale-fmt { display: block; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
