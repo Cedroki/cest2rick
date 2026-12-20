@@ -120,8 +120,10 @@ def main():
         if e.get("poster") and not f["poster_src"]:
             f["poster_src"] = e["poster"]
         if e["text"] and not any(rv["date"] == d for rv in f["reviews"]):
+            m = re.search(r"(\d+)$", e.get("guid") or "")  # id Letterboxd croissant = ordre de publication
             f["reviews"].append({"date": d, "rating": e["rating"], "text": e["text"], "rewatch": e["rewatch"],
-                                 "theater": e.get("theater", False), "url": e["link"]})
+                                 "theater": e.get("theater", False), "url": e["link"],
+                                 "seq": int(m.group(1)) if m else 0})
 
     # --- Relevé via ta session : note actuelle + affiche choisie ---
     lb_file = DATA / "films_lb.json"
@@ -169,7 +171,7 @@ def main():
     # --- Mise en forme finale ---
     out = []
     for f in films.by_key.values():
-        f["reviews"].sort(key=lambda r: r["date"], reverse=True)
+        f["reviews"].sort(key=lambda r: (r["date"], r.get("seq", 0)), reverse=True)
         for r in f["reviews"]:
             s = structured.get(f'{f["key"]}|{r["date"]}')
             if s:
@@ -178,8 +180,11 @@ def main():
         f["still"] = stills.get(f["key"])
         f["rating"] = max(f.pop("ratings"), default=(None, None))[1]
         f["last"] = f["reviews"][0]["date"] if f["reviews"] else (f["watched"] or "")
-        out.append(f)
-    out.sort(key=lambda f: f["last"], reverse=True)
+        seq = f["reviews"][0].get("seq", 0) if f["reviews"] else 0  # départage les critiques du même jour
+        for r in f["reviews"]:
+            r.pop("seq", None)
+        out.append((seq, f))
+    out = [f for _, f in sorted(out, key=lambda t: (t[1]["last"], t[0]), reverse=True)]
 
     lists = [l for l in (read_list(p) for p in sorted((EXPORT / "lists").glob("*.csv"))) if l["films"]]
     directors = load_json("directors.json", {})
