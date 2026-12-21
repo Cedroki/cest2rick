@@ -1,29 +1,17 @@
 """Habillage d'actualité du site : Doctor Doom au bord gauche de l'écran, Paul Atréides (crâne rasé) au bord droit.
 
-Usage : python scripts/make_affiche.py <affiche_doom> <affiche_dune>   (affiches Letterboxd en grand format)
-Les visages sont détourés à la main (coordonnées d'une affiche de 600 x 900) et leurs bords se dissolvent :
-aucun fond de couleur. Sorties : WebP transparents de 800 px de large.
+Usage : python scripts/make_affiche.py <plan_doom 1200x675> <affiche_dune 600x900 ou plus>
+Chaque personnage est montré en buste ; le décor autour de lui se dissout progressivement (pas de découpe nette,
+pas de fond de couleur). Sorties : WebP transparents dans assets/affiche/.
 """
 import sys
 from pathlib import Path
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets/affiche"
 OUT.mkdir(parents=True, exist_ok=True)
-WIDTH = 800
-
-
-def spline(pts, steps=30):
-    """Courbe lisse passant par tous les points (Catmull-Rom)."""
-    p = [pts[0], *pts, pts[-1]]
-    out = []
-    for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
-        for i in range(steps):
-            t = i / steps
-            out.append(tuple(0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t
-                                    + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3) for j in (0, 1)))
-    return out + [pts[-1]]
 
 
 def fade(size, a, b, horizontal=True):
@@ -35,48 +23,70 @@ def fade(size, a, b, horizontal=True):
     return m.resize(size)
 
 
-def cut(path, box, shapes):
-    """Découpe `box` et garde seulement les formes [(points, flou)] ; renvoie image, masque, échelle."""
-    x0, y0, x1, y1 = box
-    im = Image.open(path).convert("RGB")
-    k = im.width / 600
-    im = im.crop((round(x0 * k), round(y0 * k), round(x1 * k), round(y1 * k)))
-    im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
-    k = WIDTH / (x1 - x0)
-    mask = Image.new("L", im.size)
-    for pts, blur in shapes:
-        pad = 200  # marge, pour que le flou n'entame pas le bord collé à l'écran
-        m = Image.new("L", (im.width + 2 * pad, im.height + 2 * pad))
-        ImageDraw.Draw(m).polygon([((x - x0) * k + pad, (y - y0) * k + pad) for x, y in pts], fill=255)
-        m = m.filter(ImageFilter.GaussianBlur(blur * k)).crop((pad, pad, pad + im.width, pad + im.height))
-        mask = ImageChops.lighter(mask, m)
-    return im, mask, k
+def shape(size, pts, grow, blur):
+    """Silhouette élargie de `grow` px puis floutée de `blur` px, sans fondu sur les bords de l'image."""
+    pad = 3 * blur + grow + 10
+    m = Image.new("L", (size[0] + 2 * pad, size[1] + 2 * pad))
+    d = ImageDraw.Draw(m)
+    p = [(x + pad, y + pad) for x, y in pts]
+    d.polygon(p, fill=255)
+    if grow:
+        d.line(p, fill=255, width=2 * grow, joint="curve")
+        for x, y in p:
+            d.ellipse([x - grow, y - grow, x + grow, y + grow], fill=255)
+    return m.filter(ImageFilter.GaussianBlur(blur)).crop((pad, pad, pad + size[0], pad + size[1]))
 
 
-# Doom : contour réel du métal, sans la capuche ni le noir ; ses bords, dans l'ombre sur l'affiche, sont éclaircis
-helmet = [(-80, 128), (14, 130)] + spline([(18, 107), (60, 94), (130, 78), (200, 70), (270, 80), (340, 100), (396, 118)]) + \
-         spline([(402, 135), (402, 190), (394, 250), (400, 288), (413, 312), (414, 380), (416, 440)]) + \
-         spline([(396, 464), (391, 530), (383, 610), (371, 690), (362, 780), (345, 850), (310, 900)]) + [(-80, 900)]
-core = spline([(-120, 200), (60, 190), (200, 185), (290, 200), (320, 240), (320, 330), (310, 420), (285, 530), (250, 660), (220, 900)]) + [(-120, 900)]
-box = (0, 60, 425, 880)
-im, mask, k = cut(sys.argv[1], box, [(helmet, 2)])
-inner = cut(sys.argv[1], box, [(core, 35)])[1]
-lit = im.point(lambda v: round(255 * (v / 255) ** .52 * .92))
-im = Image.composite(im.point(lambda v: round(255 * (v / 255) ** .85)), lit, inner)
-im.putalpha(ImageChops.multiply(mask, fade(im.size, im.height, im.height - 200 * k, False)))
-im.save(OUT / "doom.webp", quality=84, method=6)
+def dissolve(im, pts, near, far, far_level):
+    """Personnage opaque, entouré d'un halo de son propre décor qui s'éteint."""
+    halo = shape(im.size, pts, *far).point(lambda v: round(v * far_level))
+    return ImageChops.lighter(shape(im.size, pts, *near), halo)
 
-# Paul : tête, cou et voile, sans le fond de l'affiche ; puis retourné, le nez au bord droit de l'écran
-head = spline([(200, 90), (297, 87), (345, 94), (388, 122), (416, 162), (428, 215), (430, 276), (444, 278),
-               (448, 300), (440, 335), (424, 352), (424, 400)]) + [(200, 400)]
-veil = spline([(200, 300), (300, 298), (370, 318), (430, 330), (500, 352), (560, 372), (600, 380)]) + \
-       spline([(600, 402), (560, 428), (500, 456), (445, 466), (400, 454), (360, 400)]) + [(200, 400)]
-bust = spline([(200, 340), (350, 360), (388, 440), (440, 474), (478, 520), (500, 620)]) + [(200, 620)]
-im, mask, k = cut(sys.argv[2], (297, 60, 520, 540), [(head, 1.5), (veil, 2), (bust, 7)])
-mask = ImageChops.multiply(mask, fade(im.size, im.height, im.height - 110 * k, False))
-mask = ImageChops.multiply(mask, fade(im.size, im.width, im.width - 75 * k))
+
+def erase(im, box, thr):
+    """Efface des lettres claires et fines dans `box` en diffusant les pixels voisins."""
+    a = np.asarray(im.crop(box)).astype(float)
+    g = im.crop(box).convert("L")
+    m = np.asarray(g).astype(int) - np.asarray(g.filter(ImageFilter.GaussianBlur(28))).astype(int) > thr
+    m = np.asarray(Image.fromarray((m * 255).astype("uint8")).filter(ImageFilter.MaxFilter(9))) > 0
+    for c in range(3):
+        a[..., c][m] = a[..., c][~m].mean()
+    for _ in range(1500):
+        p = np.pad(a, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        a[m] = ((p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 4)[m]
+    rng = np.random.default_rng(3)
+    a[m] += rng.normal(0, 7, (m.sum(), 1))
+    im.paste(Image.fromarray(a.clip(0, 255).astype("uint8")), box[:2])
+
+
+# Doom : moitié éclairée du visage au bord gauche, capuche, épaule et cape
+src = Image.open(sys.argv[1]).convert("RGB")
+X0, X1, S = 610, 1010, 2
+im = src.crop((X0, 0, X1, 675)).resize(((X1 - X0) * S, 675 * S), Image.LANCZOS)
+body = [(560, 50), (612, 50), (655, 62), (690, 105), (715, 175), (745, 240), (778, 296), (830, 310), (878, 345),
+        (906, 400), (930, 460), (950, 545), (985, 580), (1040, 640), (1060, 760), (560, 760)]
+mask = dissolve(im, [((x - X0) * S, y * S) for x, y in body], (2, 5), (30, 60), .75)
+mask = ImageChops.multiply(mask, fade(im.size, im.height - 8, im.height - 200, False))
+mask = ImageChops.multiply(mask, fade(im.size, im.width, im.width - 200))
+im = im.point(lambda v: round(255 * (v / 255) ** .88))
 im.putalpha(mask)
-ImageOps.mirror(im).save(OUT / "paul.webp", quality=84, method=6)
+im.save(OUT / "doom.webp", quality=86, method=6)
+
+# Paul : le nez au bord droit (moitié droite de l'affiche, retournée), voile et épaule jusqu'en bas
+src = Image.open(sys.argv[2]).convert("RGB").resize((1500, 2250), Image.LANCZOS)
+S = 2.5
+for box in ((690, 1440, 980, 1515), (690, 1915, 940, 1975), (690, 1335, 812, 2010)):  # PART THREE, reflet, D U N E
+    erase(src, box, 42)
+X0 = 299
+im = src.crop((round(X0 * S), 0, 1500, 2200))
+body = [(200, 88), (299, 87), (345, 94), (388, 122), (416, 162), (430, 215), (432, 276), (448, 300), (442, 332), (520, 330),
+        (600, 250), (700, 250), (700, 470), (560, 450), (470, 480), (530, 520), (580, 570), (604, 640), (590, 760), (560, 950), (200, 950)]
+mask = dissolve(im, [((x - X0) * S, y * S) for x, y in body], (4, 14), (50, 70), .7)
+mask = ImageChops.multiply(mask, fade(im.size, im.height, im.height - 420, False))
+mask = ImageChops.multiply(mask, fade(im.size, im.width, im.width - 260))
+im.putalpha(mask)
+im = ImageOps.mirror(im)
+im.save(OUT / "paul.webp", quality=80, method=6)
 
 for f in ("doom.webp", "paul.webp"):
     print(f, Image.open(OUT / f).size, (OUT / f).stat().st_size // 1024, "Ko")

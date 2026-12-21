@@ -336,7 +336,7 @@ body.is-article main { max-width: none; padding: 0 0 96px; }
 .art-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; transform-origin: center top; animation: kb 24s ease-out both; }
 .art-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.05) 30%, rgba(0,0,0,.72)); }
 .art-hero-txt { position: absolute; z-index: 1; left: 50%; bottom: 72px; transform: translateX(-50%); width: min(820px, calc(100% - 48px)); }
-.art-kicker { display: inline-block; background: var(--accent); padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.art-kicker { display: inline-block; opacity: .85; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .art-hero h1 { font-family: var(--serif); font-size: clamp(40px, 6.5vw, 82px); line-height: 1; letter-spacing: -1px; margin: 16px 0 14px; }
 .art-hero p { font-size: clamp(17px, 2vw, 21px); max-width: 640px; opacity: .92; margin: 0 0 18px; }
 .art-by { font-size: 13px; opacity: .8; }
@@ -468,7 +468,7 @@ body.is-article main { max-width: none; padding: 0 0 96px; }
 .une:hover img { transform: scale(1.04); }
 .une::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.35) 50%, rgba(0,0,0,0) 80%); }
 .une-txt { position: absolute; z-index: 1; left: 48px; bottom: 40px; max-width: 520px; }
-.une .label { display: inline-block; background: var(--accent); color: #fff; padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.une .label { color: #fff; opacity: .85; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .une h1 { font-family: var(--serif); font-size: clamp(36px, 5vw, 64px); line-height: 1; letter-spacing: -.8px; margin: 14px 0 10px; }
 .une-meta { display: flex; align-items: center; gap: 10px; font-size: 15px; opacity: .95; }
 .une-meta .stars { color: #fff; }
@@ -488,7 +488,7 @@ body.is-article main { max-width: none; padding: 0 0 96px; }
   .une { aspect-ratio: auto; height: 250px; margin: 14px 0 0; border-radius: 18px; }
   .une::after { background: linear-gradient(180deg, rgba(0,0,0,0) 15%, rgba(0,0,0,.85) 100%); }
   .une-txt { left: 18px; right: 18px; bottom: 16px; }
-  .une .label { font-size: 10px; padding: 3px 10px; }
+  .une .label { font-size: 10px; }
   .une h1 { font-size: 30px; margin: 8px 0 6px; }
   .une-meta { font-size: 13px; gap: 8px; }
   .une p { font-size: 15px; margin: 8px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -600,22 +600,24 @@ body:has(.sub-gate) #sub-footer { display: none; }
 .lang-btn:hover { border-color: var(--accent); color: var(--accent); }
 .site-header nav { align-items: center; }
 
-/* ---------- Habillage d'actualité : un visage à chaque bord de l'écran, derrière le contenu ----------
-   Images détourées, sans fond : scripts/make_affiche.py */
-.habillage { display: none; position: relative; z-index: -1; pointer-events: none; }
+/* ---------- Habillage d'actualité : un personnage à chaque bord de l'écran, derrière le contenu ----------
+   Images qui se dissolvent dans la page : scripts/make_affiche.py */
+.habillage { display: none; position: relative; z-index: 0; pointer-events: none; }
 .habillage img { position: absolute; max-width: none; user-select: none; }
 .habillage .gauche { left: 0; }
 .habillage .droite { right: 0; }
+main, .site-footer { position: relative; } /* passe devant (placé après dans la page) */
 
-/* Téléphone et tablette : pas de marge sur les côtés, les visages encadrent le haut de l'accueil */
-body.is-home .habillage { display: block; --v: min(36vw, 230px); height: calc(var(--v) * 1.72); margin-bottom: -20px; }
-.habillage img { top: 0; width: var(--v); }
-.habillage .droite { width: calc(var(--v) * .92); }
+/* Téléphone et tablette : pas de marge sur les côtés, les personnages encadrent le haut de l'accueil */
+body.is-home .habillage { display: block; --v: min(50vw, 330px); height: calc(var(--v) * 1.52); margin-bottom: -40px; }
+.habillage .gauche { width: var(--v); top: -4px; }
+.habillage .droite { width: calc(var(--v) * .84); top: -14px; }
 
 /* Ordinateur : dans les marges (contenu = 1056px), sur toutes les pages sauf l'article */
 @media (min-width: 1280px) {
   body .habillage, body.is-home .habillage { display: block; height: 0; margin: 0; }
   body.is-article .habillage { display: none; }
-  .habillage img { position: fixed; top: 54%; transform: translateY(-50%); width: min(calc((100vw - 1056px) / 2 - 22px), 46vh); }
-  .habillage .droite { width: min(calc((100vw - 1056px) / 2), 42vh); }
+  .habillage img { position: fixed; }
+  .habillage .gauche { width: min(calc((100vw - 1056px) / 2 + 16px), 55vh); top: auto; bottom: 0; }
+  .habillage .droite { width: min(calc((100vw - 1056px) / 2 - 2px), 34vh); top: auto; bottom: 0; }
 }
