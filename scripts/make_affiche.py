@@ -1,6 +1,6 @@
 """Habillage d'actualité du site : Doctor Doom au bord gauche de l'écran, Paul Atréides (crâne rasé) au bord droit.
 
-Usage : python scripts/make_affiche.py <plan_doom 1200x675> <affiche_dune 600x900 ou plus>
+Usage : python scripts/make_affiche.py <plan_doom 16:9> <affiche_dune 600x900 ou plus>
 Chaque personnage est montré en buste ; le décor autour de lui se dissout progressivement (pas de découpe nette,
 pas de fond de couleur). Sorties : WebP transparents dans assets/affiche/.
 """
@@ -59,16 +59,22 @@ def erase(im, box, thr):
     im.paste(Image.fromarray(a.clip(0, 255).astype("uint8")), box[:2])
 
 
-# Doom : moitié éclairée du visage au bord gauche, capuche, épaule et cape
+# Doom : le nez au bord gauche, capuche, main tendue et cape (coordonnées du plan ramené à 1400 px de large)
 src = Image.open(sys.argv[1]).convert("RGB")
-X0, X1, S = 610, 1010, 2
-im = src.crop((X0, 0, X1, 675)).resize(((X1 - X0) * S, 675 * S), Image.LANCZOS)
-body = [(560, 50), (612, 50), (655, 62), (690, 105), (715, 175), (745, 240), (778, 296), (830, 310), (878, 345),
-        (906, 400), (930, 460), (950, 545), (985, 580), (1040, 640), (1060, 760), (560, 760)]
-mask = dissolve(im, [((x - X0) * S, y * S) for x, y in body], (2, 5), (30, 60), .75)
-mask = ImageChops.multiply(mask, fade(im.size, im.height - 8, im.height - 200, False))
-mask = ImageChops.multiply(mask, fade(im.size, im.width, im.width - 200))
-im = im.point(lambda v: round(255 * (v / 255) ** .88))
+S = src.width / 1400
+X0, X1, SKY = 658, 1033, 110  # SKY : ciel prolongé au-dessus de la capuche, qui touche presque le haut du plan
+im = src.crop((round(X0 * S), 0, round(X1 * S), src.height))
+top = im.crop((0, 0, im.width, 6)).resize((im.width, round(SKY * S)), Image.BICUBIC).filter(ImageFilter.GaussianBlur(12))
+tall = Image.new("RGB", (im.width, im.height + top.height))
+tall.paste(top, (0, 0))
+tall.paste(im, (0, top.height))
+im = tall
+body = [(560, 22), (660, 21), (720, 30), (778, 68), (820, 130), (850, 180), (884, 222), (900, 150), (935, 148), (985, 188),
+        (1030, 280), (1060, 440), (1080, 520), (1160, 788), (1160, 900), (560, 900)]
+mask = dissolve(im, [((x - X0) * S, (y + SKY) * S) for x, y in body], (3, 6), (45, 62), .8)
+mask = ImageChops.multiply(mask, fade(im.size, im.height - 6, round(im.height - 190 * S), False))
+mask = ImageChops.multiply(mask, fade(im.size, im.width, round(im.width - 100 * S)))
+im = im.point(lambda v: round(255 * (v / 255) ** .9))
 im.putalpha(mask)
 im.save(OUT / "doom.webp", quality=86, method=6)
 
