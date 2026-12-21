@@ -482,6 +482,7 @@
     app.innerHTML = (views[page] || notFound)();
     const navKey = { film: "critiques", classement: "classements", article: "articles" }[page] || page;
     document.body.classList.toggle("is-article", page === "article");
+    document.body.classList.toggle("is-home", page === "home");
     document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("active", a.dataset.nav === navKey));
     const f = page === "film" && bySlug[parts[1]];
     const art = page === "article" && ARTICLES.find(x => x.slug === parts[1]);

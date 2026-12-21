@@ -601,19 +601,21 @@ body:has(.sub-gate) #sub-footer { display: none; }
 .site-header nav { align-items: center; }
 
 /* ---------- Habillage d'actualité : un visage à chaque bord de l'écran, derrière le contenu ----------
-   Images : scripts/make_affiche.py. Limité aux marges (contenu = 1056px), donc masqué sur petit écran. */
-.habillage { display: none; }
+   Images détourées, sans fond : scripts/make_affiche.py */
+.habillage { display: none; position: relative; z-index: -1; pointer-events: none; }
+.habillage img { position: absolute; max-width: none; user-select: none; }
+.habillage .gauche { left: 0; }
+.habillage .droite { right: 0; }
+
+/* Téléphone et tablette : pas de marge sur les côtés, les visages encadrent le haut de l'accueil */
+body.is-home .habillage { display: block; --v: min(36vw, 230px); height: calc(var(--v) * 1.72); margin-bottom: -20px; }
+.habillage img { top: 0; width: var(--v); }
+.habillage .droite { width: calc(var(--v) * .92); }
+
+/* Ordinateur : dans les marges (contenu = 1056px), sur toutes les pages sauf l'article */
 @media (min-width: 1280px) {
-  .habillage { display: block; }
-  .habillage div {
-    position: fixed; z-index: -1; top: 0; bottom: 0; pointer-events: none;
-    display: flex; align-items: center; width: calc((100vw - 1056px) / 2 - 4px);
-  }
-  .habillage img { width: 100%; max-width: none; max-height: 100vh; object-fit: cover; }
-  .habillage .gauche { left: 0; background: #030404; -webkit-mask-image: linear-gradient(90deg, #000 58%, transparent); mask-image: linear-gradient(90deg, #000 58%, transparent); }
-  .habillage .gauche img { object-position: left center; }
-  .habillage .droite { right: 0; background: #e3be83; -webkit-mask-image: linear-gradient(270deg, #000 50%, transparent); mask-image: linear-gradient(270deg, #000 50%, transparent); }
-  .habillage .droite img { object-position: right center; }
+  body .habillage, body.is-home .habillage { display: block; height: 0; margin: 0; }
   body.is-article .habillage { display: none; }
-  .site-header { max-width: 1056px; padding-left: 0; padding-right: 0; } /* ne déborde pas sur les images */
+  .habillage img { position: fixed; top: 54%; transform: translateY(-50%); width: min(calc((100vw - 1056px) / 2 - 22px), 46vh); }
+  .habillage .droite { width: min(calc((100vw - 1056px) / 2), 42vh); }
 }
