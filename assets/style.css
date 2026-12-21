@@ -608,17 +608,26 @@ body:has(.sub-gate) #sub-footer { display: none; }
 .habillage .droite { right: 0; }
 main, .site-footer { position: relative; } /* passe devant (placé après dans la page) */
 
-/* Téléphone et tablette : pas de marge sur les côtés, les personnages encadrent le haut de l'accueil */
-body.is-home .habillage { display: block; --v: min(50vw, 330px); height: calc(var(--v) * 1.52); margin-bottom: -40px; }
+/* Téléphone et tablette : pas de marge sur les côtés, les personnages encadrent le haut de l'accueil.
+   Ils restent en place sous l'en-tête (sticky) pendant que le contenu défile devant, et s'estompent
+   (--fond, calculé dans app.js) pour laisser le texte lisible. */
+body.is-home .habillage {
+  display: block; position: sticky; top: var(--entete, 100px); --v: min(50vw, 330px);
+  height: calc(var(--v) * 1.52); margin-bottom: -40px;
+}
+.habillage img {
+  opacity: var(--fond, 1); /* le bas s'efface : il se voit au milieu de l'écran quand le contenu défile */
+  -webkit-mask-image: linear-gradient(#000 72%, transparent 99%); mask-image: linear-gradient(#000 72%, transparent 99%);
+}
 .habillage .gauche { width: calc(var(--v) * .84); top: -14px; }
-.habillage .droite { width: calc(var(--v) * .872); top: calc(var(--v) * -.132 - 14px); } /* têtes à la même hauteur et à la même taille */
+.habillage .droite { width: calc(var(--v) * .872); top: calc(var(--v) * .187 - 14px); } /* têtes à la même hauteur et à la même taille */
 
 /* Ordinateur : dans les marges (contenu = 1056px), sur toutes les pages sauf l'article */
 @media (min-width: 1280px) {
-  body .habillage, body.is-home .habillage { display: block; height: 0; margin: 0; }
+  body .habillage, body.is-home .habillage { display: block; position: static; height: 0; margin: 0; }
   body.is-article .habillage { display: none; }
   .habillage { --p: min(calc((100vw - 1056px) / 2 - 2px), 34vh); }
-  .habillage img { position: fixed; }
+  .habillage img { position: fixed; z-index: 0; opacity: 1; -webkit-mask-image: none; mask-image: none; }
   .habillage .gauche { width: var(--p); top: auto; bottom: 0; }
   .habillage .droite { width: calc(var(--p) * 1.04); top: auto; bottom: 0; }
 }

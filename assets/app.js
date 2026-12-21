@@ -506,6 +506,17 @@
     });
   }
 
+  // Téléphone : les personnages de l'accueil restent derrière le contenu et s'estompent quand on défile
+  const deco = document.querySelector(".habillage"), entete = document.querySelector(".site-header");
+  if (deco && entete) {
+    const mesure = () => deco.style.setProperty("--entete", `${entete.offsetHeight}px`);
+    const estompe = () => deco.style.setProperty("--fond", (1 - .65 * Math.min(Math.max(scrollY - 40, 0) / 260, 1)).toFixed(3));
+    addEventListener("resize", mesure);
+    addEventListener("scroll", estompe, { passive: true });
+    mesure(); estompe();
+    if (document.fonts) document.fonts.ready.then(mesure);
+  }
+
   addEventListener("hashchange", route);
   route();
   renderFooterSub();
