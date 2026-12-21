@@ -166,6 +166,11 @@ def main():
     structured = {}
     for p in sorted((DATA / "structured").glob("*.json")):
         structured.update(json.loads(p.read_text(encoding="utf-8")))
+    # Traductions anglaises (data/translations/*.json) : même clé « Titre (Année)|date »,
+    # valeurs {t: texte, b, a, p, m} (le verdict reste celui de la critique française)
+    english = {}
+    for p in sorted((DATA / "translations").glob("*.json")):
+        english.update(json.loads(p.read_text(encoding="utf-8")))
     stills = load_json("stills.json", {})
 
     # --- Mise en forme finale ---
@@ -176,6 +181,11 @@ def main():
             s = structured.get(f'{f["key"]}|{r["date"]}')
             if s:
                 r["s"] = s
+            e = english.get(f'{f["key"]}|{r["date"]}')
+            if e:
+                r["en"] = {"t": e.get("t")}
+                if any(k in e for k in ("b", "a", "p", "m")):
+                    r["en"]["s"] = {k: e[k] for k in ("b", "a", "p", "m") if k in e}
         f["verdict"] = next((r["s"]["v"] for r in f["reviews"] if "s" in r), None)
         f["still"] = stills.get(f["key"])
         f["rating"] = max(f.pop("ratings"), default=(None, None))[1]
@@ -222,16 +232,20 @@ def write_feed(films, n=20):
     items = []
     for f in [f for f in films if f["reviews"]][:n]:
         r = f["reviews"][0]
-        txt = r["s"]["b"] if "s" in r else re.sub(r"\s+", " ", r["text"]).strip()
+        en = r.get("en", {})  # flux en anglais, comme le site (texte français si pas encore traduit)
+        txt = (en.get("s", {}).get("b") or r["s"]["b"]) if "s" in r else re.sub(r"\s+", " ", en.get("t") or r["text"]).strip()
         if len(txt) > 300:
             txt = txt[:300].rsplit(" ", 1)[0] + "…"
         note = f" — {r['rating']:g}/5" if r["rating"] is not None else ""
-        items.append((r["date"], f"Critique : {f['title']} ({f['year']}){note}", SITE + "#/film/" + f["slug"],
+        items.append((r["date"], f"Review: {f['title']} ({f['year']}){note}", SITE + "#/film/" + f["slug"],
                       f"film/{f['slug']}/{r['date']}", txt, f.get("poster")))
     arts = (ROOT / "assets" / "articles.js").read_text(encoding="utf-8")
-    for m in re.finditer(r'slug: "([^"]+)",.*?title: "([^"]+)",\s*subtitle: "([^"]+)",\s*date: "([^"]+)",(?:.*?cover: "([^"?]+))?', arts, re.S):
-        slug, title, sub, d, cover = m.groups()
-        items.append((d, f"Article : {title}", SITE + "#/article/" + slug, "article/" + slug, sub, cover))
+    S = r'"((?:[^"\\]|\\.)*)"'  # chaîne JS entre guillemets
+    pat = (r'slug: "([^"]+)",.*?title: T\(' + S + r',\s*' + S + r'\),\s*subtitle: T\(' + S + r',\s*' + S +
+           r'\),\s*date: "([^"]+)",(?:.*?cover: "([^"?]+))?')
+    for m in re.finditer(pat, arts, re.S):
+        slug, _, title, _, sub, d, cover = m.groups()
+        items.append((d, f"Article: {title}", SITE + "#/article/" + slug, "article/" + slug, sub, cover))
     items.sort(key=lambda i: i[0], reverse=True)
 
     def item(d, title, link, guid, desc, img):
@@ -241,9 +255,9 @@ def write_feed(films, n=20):
                 f"      <description>{escape(desc)}</description>{enc}\n    </item>")
 
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n'
-           "    <title>cest2rick — Carnet de critiques</title>\n"
-           f"    <link>{SITE}</link>\n    <description>Critiques de films et articles par cest2rick.</description>\n"
-           "    <language>fr</language>\n" + "\n".join(item(*i) for i in items) + "\n  </channel>\n</rss>\n")
+           "    <title>cest2rick — Film diary</title>\n"
+           f"    <link>{SITE}</link>\n    <description>Film reviews and articles by cest2rick.</description>\n"
+           "    <language>en</language>\n" + "\n".join(item(*i) for i in items) + "\n  </channel>\n</rss>\n")
     (ROOT / "feed.xml").write_text(xml, encoding="utf-8")
 
 if __name__ == "__main__":

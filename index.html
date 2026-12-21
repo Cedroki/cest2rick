@@ -1,25 +1,32 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>
+    // Langue du site : anglais par défaut, français si choisi avec le bouton (mémorisé dans le navigateur)
+    window.LANG = (() => { try { return localStorage.getItem("c2r-lang") === "fr" ? "fr" : "en"; } catch { return "en"; } })();
+    window.T = (fr, en) => window.LANG === "fr" ? fr : en;
+    document.documentElement.lang = window.LANG;
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>cest2rick — Carnet de critiques</title>
-  <meta name="description" content="Critiques de films approfondies par cest2rick.">
+  <title>cest2rick — Film diary</title>
+  <meta name="description" content="In-depth film reviews by cest2rick.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500&display=swap" rel="stylesheet">
   <link rel="alternate" type="application/rss+xml" title="cest2rick" href="feed.xml">
-  <link rel="stylesheet" href="assets/style.css?v=1797847503">
+  <link rel="stylesheet" href="assets/style.css?v=1797848406">
 </head>
 <body>
   <header class="site-header">
     <a href="#/" class="brand"><span class="brand-mark">●</span> cest2rick</a>
     <nav>
-      <a href="#/" data-nav="home">Accueil</a>
-      <a href="#/critiques" data-nav="critiques">Critiques</a>
-      <a href="#/classements" data-nav="classements">Classements</a>
+      <a href="#/" data-nav="home">Home</a>
+      <a href="#/critiques" data-nav="critiques">Reviews</a>
+      <a href="#/classements" data-nav="classements">Rankings</a>
       <a href="#/articles" data-nav="articles">Articles</a>
-      <a href="#/a-propos" data-nav="a-propos">À propos</a>
+      <a href="#/a-propos" data-nav="a-propos">About</a>
+      <button id="lang-btn" class="lang-btn" type="button">FR</button>
     </nav>
   </header>
 
@@ -27,12 +34,12 @@
 
   <footer class="site-footer">
     <div id="sub-footer"></div>
-    <p>© cest2rick · Carnet de critiques de cinéma</p>
+    <p>© cest2rick · Film review diary</p>
   </footer>
 
   <script>window.BREVO_FORM = ""; // adresse du formulaire Brevo (…sibforms.com/serve/…)</script>
-  <script src="assets/data.js?v=1797847503"></script>
-  <script src="assets/articles.js?v=1797847503"></script>
-  <script src="assets/app.js?v=1797847503"></script>
+  <script src="assets/data.js?v=1797848406"></script>
+  <script src="assets/articles.js?v=1797848406"></script>
+  <script src="assets/app.js?v=1797848406"></script>
 </body>
 </html>

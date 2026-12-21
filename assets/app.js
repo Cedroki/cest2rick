@@ -1,5 +1,6 @@
 (() => {
   const DATA = window.SITE_DATA;
+  const LANG = window.LANG, T = window.T, EN = LANG === "en";
   const app = document.getElementById("app");
   const films = DATA.films;
   const reviewed = films.filter(f => f.reviews.length);
@@ -21,7 +22,7 @@
     return `<span class="stars" title="${r}/5">${"★".repeat(full)}${half ? "½" : ""}</span>`;
   };
 
-  const fmtDate = d => d ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
+  const fmtDate = d => d ? new Date(d + "T12:00:00").toLocaleDateString(EN ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
 
   const paragraphs = text => text.split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`).join("");
 
@@ -29,7 +30,7 @@
   const listFilm = key => byKey[key] || { key, title: key.replace(/ \(\d{4}\)$/, ""), year: (key.match(/\((\d{4})\)$/) || [])[1] || "" };
 
   const poster = (f, big = false) => f.poster ? `
-    <div class="poster has-img${big ? " big" : ""}"><img src="${esc(f.poster)}" alt="Affiche de ${esc(f.title)}" loading="lazy"></div>` : `
+    <div class="poster has-img${big ? " big" : ""}"><img src="${esc(f.poster)}" alt="${T("Affiche de", "Poster of")} ${esc(f.title)}" loading="lazy"></div>` : `
     <div class="poster${big ? " big" : ""}" style="--h:${hue(f.title)}">
       <span class="p-year">${esc(f.year)}</span>
       <span class="p-title">${esc(f.title)}</span>
@@ -40,12 +41,24 @@
     "À voir en salle": "#1c7ed6", "Solide": "#2f9e44", "Sympa": "#0c8599", "Plaisir coupable": "#e67700",
     "Mitigé": "#868e96", "Perplexe": "#5c5f66", "Déception": "#495057", "Raté": "#212529",
   };
-  const verdict = (v, big = false) => v ? `<span class="verdict${big ? " big" : ""}" style="--vc:${VERDICTS[v] || "#868e96"}">${esc(v)}</span>` : "";
+  // Noms des verdicts en anglais (les clés restent en français dans les données)
+  const VERDICTS_EN = {
+    "Chef-d'œuvre": "Masterpiece", "Claque": "Knockout", "Choc": "Shock", "Coup de cœur": "Favourite",
+    "À voir en salle": "Big-screen must", "Solide": "Solid", "Sympa": "Enjoyable", "Plaisir coupable": "Guilty pleasure",
+    "Mitigé": "Mixed", "Perplexe": "Puzzled", "Déception": "Letdown", "Raté": "Miss",
+  };
+  const vName = v => EN ? VERDICTS_EN[v] || v : v;
+  const verdict = (v, big = false) => v ? `<span class="verdict${big ? " big" : ""}" style="--vc:${VERDICTS[v] || "#868e96"}">${esc(vName(v))}</span>` : "";
   const AXES = [
-    ["real", "Mise en scène"], ["image", "Image & effets"], ["son", "Musique & son"],
-    ["jeu", "Interprétation"], ["histoire", "Scénario & rythme"], ["emotion", "Émotion"],
-    ["salle", "L'expérience en salle"],
+    ["real", T("Mise en scène", "Directing")], ["image", T("Image & effets", "Visuals & effects")], ["son", T("Musique & son", "Music & sound")],
+    ["jeu", T("Interprétation", "Acting")], ["histoire", T("Scénario & rythme", "Story & pacing")], ["emotion", T("Émotion", "Emotion")],
+    ["salle", T("L'expérience en salle", "The theater experience")],
   ];
+  // Critique dans la langue du site : traduction anglaise si elle existe, sinon le texte original
+  const tr = r => {
+    if (!EN || !r.en) return r;
+    return { ...r, text: r.en.t || r.text, s: r.s && { ...r.s, ...(r.en.s || {}) } };
+  };
 
   const card = f => `
     <a class="card" href="#/film/${f.slug}">
@@ -53,7 +66,7 @@
       <div class="meta">
         <div class="t">${esc(f.title)}</div>
         <div class="s"><span>${esc(f.year)}</span>${stars(f.rating)}</div>
-        ${f.verdict ? `<div class="cv" style="--vc:${VERDICTS[f.verdict]}">${esc(f.verdict)}</div>` : ""}
+        ${f.verdict ? `<div class="cv" style="--vc:${VERDICTS[f.verdict]}">${esc(vName(f.verdict))}</div>` : ""}
       </div>
     </a>`;
 
@@ -63,16 +76,16 @@
     const tiles = l.films.map((key, i) => {
       const f = listFilm(key);
       const inner = `<span class="rank">${i + 1}</span>${poster(f)}<div class="tile-s">${stars(f.rating) || "<span class='unseen'>—</span>"}</div>`;
-      return f.slug ? `<a class="tile" style="--i:${i}" href="#/film/${f.slug}" title="${esc(f.title)}">${inner}</a>` : `<div class="tile" style="--i:${i}" title="${esc(f.title)} (pas encore vu)">${inner}</div>`;
+      return f.slug ? `<a class="tile" style="--i:${i}" href="#/film/${f.slug}" title="${esc(f.title)}">${inner}</a>` : `<div class="tile" style="--i:${i}" title="${esc(f.title)} (${T("pas encore vu", "not seen yet")})">${inner}</div>`;
     }).join("");
     return `
       <div class="dir" data-slug="${l.slug}">
         <a class="bubble" href="#/classement/${l.slug}"><img src="${esc(d.photo)}" alt="${esc(d.name)}" loading="lazy"></a>
         <div class="dir-name">${esc(d.name)}</div>
-        <div class="dir-panel" role="dialog" aria-label="Classement ${esc(d.name)}">
+        <div class="dir-panel" role="dialog" aria-label="${T("Classement", "Ranking")} ${esc(d.name)}">
           <a class="panel-head" href="#/classement/${l.slug}">
             <img src="${esc(d.photo)}" alt="">
-            <div><b>${esc(d.name)}</b><span>${l.films.length} films classés · voir le classement →</span></div>
+            <div><b>${esc(d.name)}</b><span>${l.films.length} ${T("films classés · voir le classement →", "ranked films · see the ranking →")}</span></div>
           </a>
           <div class="tiles">${tiles}</div>
         </div>
@@ -133,8 +146,8 @@
     const art = ARTICLES[0];
     // Carte d'une critique mise en avant (à la une / dernière), même format pour les deux
     const feat = (f, label) => {
-      const sum = (f.reviews.find(r => r.s) || {}).s;
-      const txt = sum ? sum.b : f.reviews[0].text.replace(/\s+/g, " ").trim();
+      const sum = tr(f.reviews.find(r => r.s) || {}).s;
+      const txt = sum ? sum.b : tr(f.reviews[0]).text.replace(/\s+/g, " ").trim();
       return `
       <a class="feat" href="#/film/${f.slug}">
         <div class="label">${label}</div>
@@ -143,7 +156,7 @@
           <h2>${esc(f.title)}</h2>
           <div class="feat-meta">${esc(f.year)} ${verdict(f.verdict)}</div>
           <div class="feat-stars">${stars(f.rating)}</div>
-          <p>« ${esc(txt.length > 160 ? txt.slice(0, 160) + "…" : txt)} »</p>
+          <p>${T("« ", "“")}${esc(txt.length > 160 ? txt.slice(0, 160) + "…" : txt)}${T(" »", "”")}</p>
         </div>
       </a>`;
     };
@@ -155,29 +168,29 @@
           <div class="label">Article · ${esc(art.kicker)}</div>
           <h1>${esc(art.title)}</h1>
           <p>${esc(art.subtitle)}</p>
-          <span class="btn">Lire l'article</span>
+          <span class="btn">${T("Lire l'article", "Read the article")}</span>
         </div>
       </a>` : ""}
       <div class="feats">
-        ${une ? feat(une, "À la une") : ""}
-        ${feat(last, "Dernière critique")}
+        ${une ? feat(une, T("À la une", "Featured")) : ""}
+        ${feat(last, T("Dernière critique", "Latest review"))}
       </div>
-      <p class="statline"><b>${s.watched}</b> films vus · <b>${s.reviews}</b> critiques · <b>${s.theater}</b> en salle</p>
+      <p class="statline"><b>${s.watched}</b> ${T("films vus", "films watched")} · <b>${s.reviews}</b> ${T("critiques", "reviews")} · <b>${s.theater}</b> ${T("en salle", "in theaters")}</p>
 
       <section class="section">
-        <div class="section-head"><h2>Dernières <em>critiques</em></h2><a href="#/critiques">Tout voir →</a></div>
+        <div class="section-head">${T("<h2>Dernières <em>critiques</em></h2>", "<h2>Latest <em>reviews</em></h2>")}<a href="#/critiques">${T("Tout voir →", "See all →")}</a></div>
         <div class="row">${reviewed.slice(0, 14).map(card).join("")}</div>
       </section>
 
       <section class="section">
-        <div class="section-head"><h2>Mes <em>réalisateurs</em></h2><a href="#/classements">Tous les classements →</a></div>
-        <p class="hint">Survole une bulle pour voir le classement.</p>
+        <div class="section-head">${T("<h2>Mes <em>réalisateurs</em></h2>", "<h2>My <em>directors</em></h2>")}<a href="#/classements">${T("Tous les classements →", "All rankings →")}</a></div>
+        <p class="hint">${T("Survoler une bulle pour voir le classement.", "Hover over a bubble to see the ranking.")}</p>
         <div class="dirs">${directors.map(bubble).join("")}</div>
       </section>
 
       ${favs.length ? `
       <section class="section">
-        <div class="section-head"><h2>Chefs-<em>d'œuvre</em></h2><a href="#/critiques?5">Tout voir →</a></div>
+        <div class="section-head">${T("<h2>Chefs-<em>d'œuvre</em></h2>", "<h2>Master<em>pieces</em></h2>")}<a href="#/critiques?5">${T("Tout voir →", "See all →")}</a></div>
         <div class="row">${favs.map(card).join("")}</div>
       </section>` : ""}`;
   }
@@ -188,30 +201,30 @@
     const decades = [...new Set(films.map(f => Math.floor(f.year / 10) * 10))].filter(Boolean).sort((a, b) => b - a);
     setTimeout(bindFilters);
     return `
-      <h1 class="page-title">Les critiques</h1>
-      <p class="page-sub">Toutes mes séances, de la plus récente à la plus ancienne.</p>
+      <h1 class="page-title">${T("Les critiques", "Reviews")}</h1>
+      <p class="page-sub">${T("Toutes mes séances, de la plus récente à la plus ancienne.", "Every film I've watched, from newest to oldest.")}</p>
       <div class="toolbar">
-        <input type="search" id="f-q" placeholder="Rechercher un film…" value="${esc(filters.q)}">
+        <input type="search" id="f-q" placeholder="${T("Rechercher un film…", "Search for a film…")}" value="${esc(filters.q)}">
         <select id="f-min">
-          <option value="0">Toutes les notes</option>
-          ${[5, 4.5, 4, 3.5, 3].map(n => `<option value="${n}" ${filters.min == n ? "selected" : ""}>${n === 5 ? "★★★★★" : n + "★ et plus"}</option>`).join("")}
+          <option value="0">${T("Toutes les notes", "All ratings")}</option>
+          ${[5, 4.5, 4, 3.5, 3].map(n => `<option value="${n}" ${filters.min == n ? "selected" : ""}>${n === 5 ? "★★★★★" : n + T("★ et plus", "★ and up")}</option>`).join("")}
         </select>
         <select id="f-decade">
-          <option value="">Toutes les décennies</option>
-          ${decades.map(d => `<option value="${d}" ${filters.decade == d ? "selected" : ""}>Années ${d}</option>`).join("")}
+          <option value="">${T("Toutes les décennies", "All decades")}</option>
+          ${decades.map(d => `<option value="${d}" ${filters.decade == d ? "selected" : ""}>${T("Années " + d, d + "s")}</option>`).join("")}
         </select>
         <select id="f-verdict">
-          <option value="">Tous les verdicts</option>
-          ${Object.keys(VERDICTS).map(v => `<option ${filters.verdict === v ? "selected" : ""}>${esc(v)}</option>`).join("")}
+          <option value="">${T("Tous les verdicts", "All verdicts")}</option>
+          ${Object.keys(VERDICTS).map(v => `<option value="${esc(v)}" ${filters.verdict === v ? "selected" : ""}>${esc(vName(v))}</option>`).join("")}
         </select>
         <select id="f-sort">
-          <option value="recent">Plus récentes</option>
-          <option value="rating">Mieux notées</option>
-          <option value="title">Titre A→Z</option>
-          <option value="year">Année de sortie</option>
+          <option value="recent">${T("Plus récentes", "Most recent")}</option>
+          <option value="rating">${T("Mieux notées", "Highest rated")}</option>
+          <option value="title">${T("Titre A→Z", "Title A→Z")}</option>
+          <option value="year">${T("Année de sortie", "Release year")}</option>
         </select>
-        <label class="chip"><input type="checkbox" id="f-written" ${filters.written ? "checked" : ""}> Avec critique</label>
-        <label class="chip"><input type="checkbox" id="f-theater" ${filters.theater ? "checked" : ""}> Vu en salle</label>
+        <label class="chip"><input type="checkbox" id="f-written" ${filters.written ? "checked" : ""}> ${T("Avec critique", "With review")}</label>
+        <label class="chip"><input type="checkbox" id="f-theater" ${filters.theater ? "checked" : ""}> ${T("Vu en salle", "Seen in theaters")}</label>
         <span class="count" id="f-count"></span>
       </div>
       <div class="grid" id="results"></div>`;
@@ -228,7 +241,7 @@
       const q = filters.q.trim().toLowerCase();
       let list = films.filter(f =>
         (!filters.written || f.reviews.length) &&
-        (!q || f.title.toLowerCase().includes(q) || f.reviews.some(r => r.text.toLowerCase().includes(q))) &&
+        (!q || f.title.toLowerCase().includes(q) || f.reviews.some(r => r.text.toLowerCase().includes(q) || (r.en && r.en.t && r.en.t.toLowerCase().includes(q)))) &&
         (f.rating ?? 0) >= +filters.min &&
         (!filters.decade || Math.floor(f.year / 10) * 10 == filters.decade) &&
         (!filters.verdict || f.verdict === filters.verdict) &&
@@ -236,11 +249,11 @@
       const sorters = {
         recent: (a, b) => b.last.localeCompare(a.last),
         rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.last.localeCompare(a.last),
-        title: (a, b) => a.title.localeCompare(b.title, "fr"),
+        title: (a, b) => a.title.localeCompare(b.title, LANG),
         year: (a, b) => b.year - a.year,
       };
       list = [...list].sort(sorters[filters.sort]);
-      $("results").innerHTML = list.length ? list.map(card).join("") : '<p class="empty">Aucun film ne correspond.</p>';
+      $("results").innerHTML = list.length ? list.map(card).join("") : `<p class="empty">${T("Aucun film ne correspond.", "No film matches.")}</p>`;
       $("f-count").textContent = `${list.length} film${list.length > 1 ? "s" : ""}`;
     };
     ["f-q", "f-min", "f-decade", "f-verdict", "f-sort", "f-theater", "f-written"].forEach(id => $(id).addEventListener("input", update));
@@ -255,7 +268,8 @@
     const inLists = DATA.lists.map(l => ({ l, pos: l.films.indexOf(f.key) + 1 })).filter(x => x.pos);
     const many = f.reviews.length > 1;
 
-    const structuredHtml = r => {
+    const structuredHtml = r0 => {
+      const r = tr(r0);
       const s = r.s;
       if (!s) return `<div class="text">${paragraphs(r.text)}</div>`;
       const axes = AXES.filter(([k]) => s.a && s.a[k]);
@@ -265,43 +279,43 @@
         ${axes.length ? `<div class="axes">${axes.map(([k, label]) => `
           <div class="axis"><div class="axis-h">${label}</div><p>${esc(s.a[k])}</p></div>`).join("")}</div>` : ""}
         ${(s.p || s.m) ? `<div class="pm">
-          ${s.p ? `<div class="plus"><h4>On retient</h4><ul>${s.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
-          ${s.m ? `<div class="moins"><h4>On regrette</h4><ul>${s.m.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+          ${s.p ? `<div class="plus"><h4>${T("On retient", "Highlights")}</h4><ul>${s.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+          ${s.m ? `<div class="moins"><h4>${T("On regrette", "Drawbacks")}</h4><ul>${s.m.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
         </div>` : ""}
-        <details class="origin"><summary>Ma réaction à chaud, telle que je l'ai écrite</summary><div class="text small">${paragraphs(r.text)}</div></details>`;
+        <details class="origin"><summary>${T("Ma réaction à chaud, telle que je l'ai écrite", "My first reaction, as I wrote it")}</summary><div class="text small">${paragraphs(r.text)}</div></details>`;
     };
     const reviewsHtml = f.reviews.length ? f.reviews.map((r, n) => `
       <section class="entry${n ? " older" : ""}">
-        ${many ? `<div class="entry-head">${n === 0 ? "<b>Dernier visionnage</b> · " : ""}${fmtDate(r.date)}${r.rewatch ? " · Revisionnage" : ""}</div>` : ""}
+        ${many ? `<div class="entry-head">${n === 0 ? `<b>${T("Dernier visionnage", "Latest viewing")}</b> · ` : ""}${fmtDate(r.date)}${r.rewatch ? T(" · Revisionnage", " · Rewatch") : ""}</div>` : ""}
         ${structuredHtml(r)}
-      </section>`).join("") : `<p class="no-review">Pas encore de critique écrite pour ce film.</p>`;
+      </section>`).join("") : `<p class="no-review">${T("Pas encore de critique écrite pour ce film.", "No written review for this film yet.")}</p>`;
 
     return `
-      <a class="back" href="#/critiques">← Toutes les critiques</a>
-      ${f.still ? `<div class="still-banner"><img src="${esc(f.still)}" alt="Plan de ${esc(f.title)}"></div>` : ""}
+      <a class="back" href="#/critiques">${T("← Toutes les critiques", "← All reviews")}</a>
+      ${f.still ? `<div class="still-banner"><img src="${esc(f.still)}" alt="${T("Plan de", "Still from")} ${esc(f.title)}"></div>` : ""}
       <article class="review${f.still ? " has-still" : ""}">
         <aside>
           ${poster(f, true)}
           <dl class="facts">
-            <div><dt>Sortie</dt><dd>${esc(f.year)}</dd></div>
-            ${f.last ? `<div><dt>Vu le</dt><dd>${fmtDate(f.last)}</dd></div>` : ""}
-            <div><dt>Ma note</dt><dd>${f.rating != null ? f.rating + " / 5" : "—"}</dd></div>
-            ${many ? `<div><dt>Critiques</dt><dd>${f.reviews.length}</dd></div>` : ""}
-            ${inLists.map(x => `<div><dt><a href="#/classement/${x.l.slug}">${esc(x.l.director ? x.l.director.name : x.l.title)}</a></dt><dd>n° ${x.pos}</dd></div>`).join("")}
+            <div><dt>${T("Sortie", "Released")}</dt><dd>${esc(f.year)}</dd></div>
+            ${f.last ? `<div><dt>${T("Vu le", "Watched")}</dt><dd>${fmtDate(f.last)}</dd></div>` : ""}
+            <div><dt>${T("Ma note", "My rating")}</dt><dd>${f.rating != null ? f.rating + " / 5" : "—"}</dd></div>
+            ${many ? `<div><dt>${T("Critiques", "Reviews")}</dt><dd>${f.reviews.length}</dd></div>` : ""}
+            ${inLists.map(x => `<div><dt><a href="#/classement/${x.l.slug}">${esc(x.l.director ? x.l.director.name : x.l.title)}</a></dt><dd>${T("n°", "#")} ${x.pos}</dd></div>`).join("")}
           </dl>
         </aside>
         <div>
           <h1>${esc(f.title)}</h1>
           <div class="sub">
             <span>${esc(f.year)}</span>
-            ${f.theater ? '<span class="tag">● Vu en salle</span>' : ""}
+            ${f.theater ? `<span class="tag">● ${T("Vu en salle", "Seen in theaters")}</span>` : ""}
             ${!f.reviews.length ? stars(f.rating) : ""}
           </div>
           ${reviewsHtml}
-          ${f.url ? `<div class="actions"><a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">Voir sur Letterboxd ↗</a></div>` : ""}
+          ${f.url ? `<div class="actions"><a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">${T("Voir sur Letterboxd ↗", "View on Letterboxd ↗")}</a></div>` : ""}
           ${i >= 0 ? `<nav class="pager">
-            ${newer ? `<a href="#/film/${newer.slug}"><small>← Plus récente</small><b>${esc(newer.title)}</b></a>` : "<span></span>"}
-            ${older ? `<a class="next" href="#/film/${older.slug}"><small>Plus ancienne →</small><b>${esc(older.title)}</b></a>` : "<span></span>"}
+            ${newer ? `<a href="#/film/${newer.slug}"><small>${T("← Plus récente", "← Newer")}</small><b>${esc(newer.title)}</b></a>` : "<span></span>"}
+            ${older ? `<a class="next" href="#/film/${older.slug}"><small>${T("Plus ancienne →", "Older →")}</small><b>${esc(older.title)}</b></a>` : "<span></span>"}
           </nav>` : ""}
         </div>
       </article>`;
@@ -311,20 +325,20 @@
     <a class="list-card" href="#/classement/${l.slug}">
       <div class="stack">${l.films.slice(0, 3).map(k => poster(listFilm(k))).join("")}</div>
       <h3>${esc(l.title)}</h3>
-      <p>${l.films.length} films · n° 1 : ${esc(listFilm(l.films[0]).title)}</p>
+      <p>${l.films.length} films · ${T("n° 1 :", "#1:")} ${esc(listFilm(l.films[0]).title)}</p>
     </a>`;
 
   function classements() {
     setTimeout(bindBubbles);
     return `
-      <h1 class="page-title">Les classements</h1>
-      <p class="page-sub">Survole un réalisateur pour voir sa filmographie classée.</p>
+      <h1 class="page-title">${T("Les classements", "Rankings")}</h1>
+      <p class="page-sub">${T("Survoler un réalisateur pour voir sa filmographie classée.", "Hover over a director to see their ranked filmography.")}</p>
       <div class="dirs">${directors.map(bubble).join("")}</div>
       <section class="section">
-        <div class="section-head"><h2>Sagas & <em>années</em></h2></div>
+        <div class="section-head">${T("<h2>Sagas & <em>années</em></h2>", "<h2>Sagas & <em>years</em></h2>")}</div>
         <div class="lists">${otherLists.map(listCard).join("")}</div>
       </section>
-      <p class="credits">Photos des réalisateurs : Wikimedia Commons, crédits sur chaque classement.</p>`;
+      <p class="credits">${T("Photos des réalisateurs : Wikimedia Commons, crédits sur chaque classement.", "Director photos: Wikimedia Commons, credits on each ranking.")}</p>`;
   }
 
   function classement(slug) {
@@ -332,13 +346,13 @@
     if (!l) return notFound();
     const d = l.director;
     return `
-      <a class="back" href="#/classements">← Tous les classements</a>
+      <a class="back" href="#/classements">${T("← Tous les classements", "← All rankings")}</a>
       ${d ? `
       <header class="dir-header">
         <img src="${esc(d.photo)}" alt="${esc(d.name)}">
         <div>
           <h1 class="page-title">${esc(d.name)}</h1>
-          <p class="page-sub">${l.films.length} films, du meilleur au moins bon</p>
+          <p class="page-sub">${l.films.length} ${T("films, du meilleur au moins bon", "films, from best to least good")}</p>
         </div>
       </header>` : `
       <h1 class="page-title">${esc(l.title)}</h1>
@@ -349,22 +363,24 @@
           const inner = `
             <div class="thumb"><span class="n">${n + 1}</span>${poster(f)}</div>
             <div class="ft">${esc(f.title)}</div>
-            <div class="fy">${esc(f.year)}${f.rating != null ? " · " + stars(f.rating) : " · pas encore vu"}</div>`;
+            <div class="fy">${esc(f.year)}${f.rating != null ? " · " + stars(f.rating) : T(" · pas encore vu", " · not seen yet")}</div>`;
           return `<li>${f.slug ? `<a class="item" href="#/film/${f.slug}">${inner}</a>` : `<div class="item">${inner}</div>`}</li>`;
         }).join("")}
       </ol>
-      ${d ? `<p class="credits">Photo : ${esc(d.credit)} · ${esc(d.license)} · <a href="${esc(d.source)}" target="_blank" rel="noopener">Wikimedia Commons</a></p>` : ""}`;
+      ${d ? `<p class="credits">${T("Photo :", "Photo:")} ${esc(d.credit)} · ${esc(d.license)} · <a href="${esc(d.source)}" target="_blank" rel="noopener">Wikimedia Commons</a></p>` : ""}`;
   }
 
   function about() {
     return `
-      <h1 class="page-title">À propos</h1>
+      <h1 class="page-title">${T("À propos", "About")}</h1>
       <div class="prose">
-        <p>Je m'appelle Cédric, et ce site est mon carnet de cinéma : ${DATA.stats.watched} films vus,
-        ${DATA.stats.reviews} critiques écrites, dont ${DATA.stats.theater} films vus en salle.</p>
+        <p>${T(`Je m'appelle Cédric, et ce site est mon carnet de cinéma : ${DATA.stats.watched} films vus,
+        ${DATA.stats.reviews} critiques écrites, dont ${DATA.stats.theater} films vus en salle.`,
+        `My name is Cédric, and this site is my film diary: ${DATA.stats.watched} films watched,
+        ${DATA.stats.reviews} reviews written, and ${DATA.stats.theater} films seen in theaters.`)}</p>
         <p><em>Texte à compléter : ton parcours, ta ligne éditoriale, ce que tu cherches dans un film,
         et ton projet de couverture du Festival de Cannes.</em></p>
-        <p><a class="btn ghost" href="https://letterboxd.com/cest2rick/" target="_blank" rel="noopener">Mon profil Letterboxd ↗</a></p>
+        <p><a class="btn ghost" href="https://letterboxd.com/cest2rick/" target="_blank" rel="noopener">${T("Mon profil Letterboxd ↗", "My Letterboxd profile ↗")}</a></p>
       </div>`;
   }
 
@@ -378,17 +394,16 @@
 
   const subscribeBox = gate => `
     <form class="sub${gate ? " sub-gate" : ""}" novalidate>
-      <div class="label">${gate ? "Réservé aux inscrits" : "Newsletter"}</div>
-      <h3>${gate ? "Inscris-toi pour lire la suite" : "Recevoir les nouvelles critiques"}</h3>
-      <p>Un email à chaque nouvelle critique ou nouvel article. C'est gratuit${gate ? " et ça débloque les articles réservés" : ""}.</p>
+      <div class="label">${gate ? T("Réservé aux inscrits", "Subscribers only") : "Newsletter"}</div>
+      <h3>${gate ? T("S'inscrire pour lire la suite", "Subscribe to keep reading") : T("S'inscrire à la newsletter", "Subscribe to the newsletter")}</h3>
       <div class="sub-row">
-        <input type="email" name="EMAIL" placeholder="ton@email.fr" autocomplete="email" required aria-label="Adresse email">
+        <input type="email" name="EMAIL" placeholder="${T("adresse@email.fr", "name@email.com")}" autocomplete="email" required aria-label="${T("Adresse email", "Email address")}">
         <input type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off" class="sub-hp" aria-hidden="true">
-        <input type="hidden" name="locale" value="fr">
-        <button class="btn" type="submit">S'inscrire</button>
+        <input type="hidden" name="locale" value="${LANG}">
+        <button class="btn" type="submit">${T("S'inscrire", "Subscribe")}</button>
       </div>
       <p class="sub-msg" role="status"></p>
-      <p class="sub-note">Tu recevras un mail pour confirmer. Désinscription en un clic dans chaque email.</p>
+      <p class="sub-note">${T("Confirmation par email. Désinscription en un clic.", "Confirmation by email. One-click unsubscribe.")}</p>
     </form>`;
 
   document.addEventListener("submit", async e => {
@@ -397,18 +412,18 @@
     e.preventDefault();
     const email = form.EMAIL.value.trim();
     const msg = form.querySelector(".sub-msg");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = "Cette adresse email n'a pas l'air valide."; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = T("Adresse email non valide.", "Invalid email address."); return; }
     form.querySelector("button").disabled = true;
-    msg.textContent = "Inscription en cours…";
+    msg.textContent = T("Inscription en cours…", "Subscribing…");
     try {
       // Brevo ne renvoie pas de réponse lisible depuis un autre site : on envoie et on considère que c'est passé
       await fetch(BREVO_FORM, { method: "POST", mode: "no-cors", body: new FormData(form) });
       setSub();
-      msg.textContent = "Merci ! Regarde ta boîte mail pour confirmer ton inscription.";
+      msg.textContent = T("Merci ! Un email de confirmation vient d'être envoyé.", "Thank you! A confirmation email is on its way.");
       if (form.classList.contains("sub-gate")) setTimeout(route, 1200);
       renderFooterSub();
     } catch {
-      msg.textContent = "L'inscription n'a pas pu être envoyée. Réessaie dans un instant.";
+      msg.textContent = T("L'inscription n'a pas pu être envoyée. Nouvel essai possible dans un instant.", "The subscription could not be sent. Please try again in a moment.");
       form.querySelector("button").disabled = false;
     }
   });
@@ -416,7 +431,7 @@
   function renderFooterSub() {
     const box = document.getElementById("sub-footer");
     if (!box || !BREVO_FORM) return;
-    box.innerHTML = isSub() ? `<p class="sub-done">Tu es inscrit·e à la newsletter. Merci !</p>` : subscribeBox(false);
+    box.innerHTML = isSub() ? `<p class="sub-done">${T("Inscription à la newsletter active. Merci !", "Subscribed to the newsletter. Thank you!")}</p>` : subscribeBox(false);
   }
 
   /* ---------- Articles ---------- */
@@ -425,17 +440,17 @@
     <a class="article-card" href="#/article/${a.slug}">
       <div class="ac-img"><img src="${esc(a.cover)}" alt="" loading="lazy"></div>
       <div class="ac-body">
-        <div class="label">${esc(a.kicker)}${locked(a) ? ' · <span class="lock">Réservé aux inscrits</span>' : ""}</div>
+        <div class="label">${esc(a.kicker)}${locked(a) ? ` · <span class="lock">${T("Réservé aux inscrits", "Subscribers only")}</span>` : ""}</div>
         <h3>${esc(a.title)}</h3>
         <p>${esc(a.subtitle)}</p>
-        <span class="ac-meta">${fmtDate(a.date)} · ${a.minutes} min de lecture</span>
+        <span class="ac-meta">${fmtDate(a.date)} · ${a.minutes} ${T("min de lecture", "min read")}</span>
       </div>
     </a>`;
 
   function articles() {
     return `
-      <h1 class="page-title">Les articles</h1>
-      <p class="page-sub">Des textes plus longs, pour prendre le temps de parler de cinéma.</p>
+      <h1 class="page-title">${T("Les articles", "Articles")}</h1>
+      <p class="page-sub">${T("Des textes plus longs, pour prendre le temps de parler de cinéma.", "Longer pieces, taking the time to talk about cinema.")}</p>
       <div class="articles">${ARTICLES.map(articleCard).join("")}</div>`;
   }
 
@@ -447,7 +462,7 @@
     return locked(a) ? `<div class="gated"><div class="gated-content" aria-hidden="true">${html}</div>${subscribeBox(true)}</div>` : html;
   }
 
-  const notFound = () => `<h1 class="page-title">Bobine introuvable</h1><p class="page-sub"><a class="btn" href="#/">Retour à l'accueil</a></p>`;
+  const notFound = () => `<h1 class="page-title">${T("Bobine introuvable", "Reel not found")}</h1><p class="page-sub"><a class="btn" href="#/">${T("Retour à l'accueil", "Back to home")}</a></p>`;
 
   /* ---------- Routeur ---------- */
   function route() {
@@ -470,8 +485,24 @@
     document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("active", a.dataset.nav === navKey));
     const f = page === "film" && bySlug[parts[1]];
     const art = page === "article" && ARTICLES.find(x => x.slug === parts[1]);
-    document.title = f ? `${f.title} (${f.year}) — cest2rick` : art ? `${art.title} — cest2rick` : "cest2rick — Carnet de critiques";
+    document.title = f ? `${f.title} (${f.year}) — cest2rick` : art ? `${art.title} — cest2rick` : T("cest2rick — Carnet de critiques", "cest2rick — Film diary");
     window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  // En-tête, pied de page et bouton de langue (le reste suit LANG à chaque rendu)
+  const NAV = { home: T("Accueil", "Home"), critiques: T("Critiques", "Reviews"), classements: T("Classements", "Rankings"),
+                articles: T("Articles", "Articles"), "a-propos": T("À propos", "About") };
+  document.querySelectorAll("[data-nav]").forEach(a => { a.textContent = NAV[a.dataset.nav] || a.textContent; });
+  const foot = document.querySelector(".site-footer > p");
+  if (foot) foot.textContent = T("© cest2rick · Carnet de critiques de cinéma", "© cest2rick · Film review diary");
+  const langBtn = document.getElementById("lang-btn");
+  if (langBtn) {
+    langBtn.textContent = EN ? "FR" : "EN";
+    langBtn.setAttribute("aria-label", EN ? "Passer le site en français" : "Switch the site to English");
+    langBtn.addEventListener("click", () => {
+      try { localStorage.setItem("c2r-lang", EN ? "fr" : "en"); } catch { /* navigation privée */ }
+      location.reload();
+    });
   }
 
   addEventListener("hashchange", route);

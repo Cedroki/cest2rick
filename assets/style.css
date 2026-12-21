@@ -591,3 +591,11 @@ body.is-article main { max-width: none; padding: 0 0 96px; }
 .sub-gate { position: relative; max-width: 560px; margin: -160px auto 0; padding: 32px; box-shadow: 0 20px 60px rgba(0,0,0,.12); background: var(--bg); }
 @media (max-width: 600px) { .sub-gate { margin: -120px 16px 0; padding: 24px; } }
 body:has(.sub-gate) #sub-footer { display: none; }
+
+/* Bouton de langue (FR / EN) */
+.lang-btn {
+  font: 600 12px/1 var(--sans); letter-spacing: 1px; color: var(--text); background: transparent;
+  border: 1px solid #d9d5cf; border-radius: 999px; padding: 6px 10px; cursor: pointer; transition: border-color .2s, color .2s;
+}
+.lang-btn:hover { border-color: var(--accent); color: var(--accent); }
+.site-header nav { align-items: center; }
