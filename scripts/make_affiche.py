@@ -1,4 +1,4 @@
-"""Habillage d'actualité du site : Doctor Doom au bord gauche de l'écran, Paul Atréides (crâne rasé) au bord droit.
+"""Habillage d'actualité du site : Paul Atréides (crâne rasé) au bord gauche de l'écran, Doctor Doom au bord droit.
 
 Usage : python scripts/make_affiche.py <plan_doom 16:9> <affiche_dune 600x900 ou plus>
 Chaque personnage est montré en buste ; le décor autour de lui se dissout progressivement (pas de découpe nette,
@@ -7,7 +7,7 @@ pas de fond de couleur). Sorties : WebP transparents dans assets/affiche/.
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets/affiche"
@@ -59,26 +59,26 @@ def erase(im, box, thr):
     im.paste(Image.fromarray(a.clip(0, 255).astype("uint8")), box[:2])
 
 
-# Doom : le nez au bord gauche, capuche, main tendue et cape (coordonnées du plan ramené à 1400 px de large)
+# Doom : le nez au bord droit, capuche, médaillon et armure (coordonnées du plan ramené à 1400 px de large)
 src = Image.open(sys.argv[1]).convert("RGB")
 S = src.width / 1400
-X0, X1, SKY = 658, 1033, 110  # SKY : ciel prolongé au-dessus de la capuche, qui touche presque le haut du plan
+X0, X1, SKY = 378, 678, 110  # SKY : ciel prolongé au-dessus de la capuche, qui touche presque le haut du plan
 im = src.crop((round(X0 * S), 0, round(X1 * S), src.height))
 top = im.crop((0, 0, im.width, 6)).resize((im.width, round(SKY * S)), Image.BICUBIC).filter(ImageFilter.GaussianBlur(12))
 tall = Image.new("RGB", (im.width, im.height + top.height))
 tall.paste(top, (0, 0))
 tall.paste(im, (0, top.height))
 im = tall
-body = [(560, 22), (660, 21), (720, 30), (778, 68), (820, 130), (850, 180), (884, 222), (900, 150), (935, 148), (985, 188),
-        (1030, 280), (1060, 440), (1080, 520), (1160, 788), (1160, 900), (560, 900)]
+body = [(800, 21), (680, 20), (632, 30), (588, 62), (562, 112), (545, 190), (530, 300), (507, 392), (512, 420), (538, 425),
+        (488, 468), (478, 508), (450, 560), (448, 622), (490, 645), (496, 788), (496, 900), (800, 900)]
 mask = dissolve(im, [((x - X0) * S, (y + SKY) * S) for x, y in body], (3, 6), (45, 62), .8)
 mask = ImageChops.multiply(mask, fade(im.size, im.height - 6, round(im.height - 190 * S), False))
-mask = ImageChops.multiply(mask, fade(im.size, im.width, round(im.width - 100 * S)))
+mask = ImageChops.multiply(mask, fade(im.size, 0, round(70 * S)))
 im = im.point(lambda v: round(255 * (v / 255) ** .9))
 im.putalpha(mask)
 im.save(OUT / "doom.webp", quality=86, method=6)
 
-# Paul : le nez au bord droit (moitié droite de l'affiche, retournée), voile et épaule jusqu'en bas
+# Paul : le nez au bord gauche (moitié droite de l'affiche), voile et épaule jusqu'en bas
 src = Image.open(sys.argv[2]).convert("RGB").resize((1500, 2250), Image.LANCZOS)
 S = 2.5
 for box in ((690, 1440, 980, 1515), (690, 1915, 940, 1975), (690, 1335, 812, 2010)):  # PART THREE, reflet, D U N E
@@ -91,7 +91,6 @@ mask = dissolve(im, [((x - X0) * S, y * S) for x, y in body], (4, 14), (50, 70),
 mask = ImageChops.multiply(mask, fade(im.size, im.height, im.height - 420, False))
 mask = ImageChops.multiply(mask, fade(im.size, im.width, im.width - 260))
 im.putalpha(mask)
-im = ImageOps.mirror(im)
 im.save(OUT / "paul.webp", quality=80, method=6)
 
 for f in ("doom.webp", "paul.webp"):
