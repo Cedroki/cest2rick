@@ -3,7 +3,7 @@ window.ARTICLES = [
   {
     slug: "pourquoi-aller-au-cinema",
     kicker: "Manifeste",
-    title: "Pourquoi il est nécessaire d'aller au cinéma",
+    title: "Pourquoi est-il nécessaire d'aller au cinéma",
     subtitle: "Des films qui ont changé de dimension en passant de mon canapé à la salle obscure, et ce que ça dit du cinéma.",
     date: "2026-12-07",
     minutes: 7,
