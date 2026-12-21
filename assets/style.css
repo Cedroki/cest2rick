@@ -600,31 +600,20 @@ body:has(.sub-gate) #sub-footer { display: none; }
 .lang-btn:hover { border-color: var(--accent); color: var(--accent); }
 .site-header nav { align-items: center; }
 
-/* ---------- Bandeau d'actualité « À l'affiche » ---------- */
-.affiche { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 40px 0 8px; border-radius: 24px; overflow: hidden; aspect-ratio: 12 / 5; background: #0b0d0c; }
-.affiche > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.affiche-tag {
-  position: absolute; z-index: 2; top: 20px; left: 50%; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
-  background: var(--accent); color: #fff; padding: 5px 14px; border-radius: 99px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
-}
-.affiche-half { position: relative; z-index: 1; display: flex; align-items: flex-end; padding: 32px; transition: background .3s; }
-.affiche-half.left { color: #fff; }
-.affiche-half.right { color: #161514; justify-content: flex-end; text-align: right; }
-.affiche-half.left:hover { background: rgba(255,255,255,.05); }
-.affiche-half.right:hover { background: rgba(255,255,255,.14); }
-.affiche-half:focus-visible { outline: 3px solid var(--accent); outline-offset: -6px; }
-.affiche-txt { display: flex; flex-direction: column; gap: 8px; max-width: 42%; }
-.affiche-txt b { text-wrap: balance; font-family: var(--serif); font-size: clamp(22px, 2.5vw, 34px); line-height: 1.08; }
-.affiche-half .stars { color: inherit; }
-.affiche-go { font-size: 14px; font-weight: 500; }
-.affiche-half:hover .affiche-go { text-decoration: underline; text-underline-offset: 4px; }
-@media (max-width: 760px) {
-  .affiche { aspect-ratio: auto; height: 340px; margin-top: 20px; border-radius: 18px; }
-  .affiche > img { height: 82%; }
-  .affiche::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, #0b0d0c 62%); }
-  .affiche-tag { top: 12px; font-size: 11px; }
-  .affiche-half, .affiche-half.right { padding: 16px 14px; color: #fff; }
-  .affiche-txt { max-width: 100%; gap: 4px; }
-  .affiche-txt b { font-size: 19px; }
-  .affiche-go { font-size: 13px; }
+/* ---------- Habillage d'actualité : un visage à chaque bord de l'écran, derrière le contenu ----------
+   Images : scripts/make_affiche.py. Limité aux marges (contenu = 1056px), donc masqué sur petit écran. */
+.habillage { display: none; }
+@media (min-width: 1280px) {
+  .habillage { display: block; }
+  .habillage div {
+    position: fixed; z-index: -1; top: 0; bottom: 0; pointer-events: none;
+    display: flex; align-items: center; width: calc((100vw - 1056px) / 2 - 4px);
+  }
+  .habillage img { width: 100%; max-width: none; max-height: 100vh; object-fit: cover; }
+  .habillage .gauche { left: 0; background: #030404; -webkit-mask-image: linear-gradient(90deg, #000 58%, transparent); mask-image: linear-gradient(90deg, #000 58%, transparent); }
+  .habillage .gauche img { object-position: left center; }
+  .habillage .droite { right: 0; background: #e3be83; -webkit-mask-image: linear-gradient(270deg, #000 50%, transparent); mask-image: linear-gradient(270deg, #000 50%, transparent); }
+  .habillage .droite img { object-position: right center; }
+  body.is-article .habillage { display: none; }
+  .site-header { max-width: 1056px; padding-left: 0; padding-right: 0; } /* ne déborde pas sur les images */
 }

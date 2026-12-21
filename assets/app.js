@@ -137,28 +137,6 @@
   // Critique « À la une » de l'accueil : slug de la page du film (#/film/<slug>)
   const A_LA_UNE = "dune-part-three-2026";
 
-  // Bandeau d'actualité « À l'affiche » : une image coupée en deux, un film par moitié (null = pas de bandeau)
-  // Image composée par scripts/make_affiche.py
-  const A_L_AFFICHE = { image: "assets/affiche/doomsday-dune-3.jpg?v=1", films: ["avengers-doomsday-2026", "dune-part-three-2026"] };
-
-  function affiche() {
-    const duo = A_L_AFFICHE ? A_L_AFFICHE.films.map(x => bySlug[x]) : [];
-    if (duo.length !== 2 || !duo.every(Boolean)) return "";
-    return `
-      <section class="affiche" aria-label="${T("À l'affiche", "Now showing")}">
-        <img src="${esc(A_L_AFFICHE.image)}" alt="">
-        <span class="affiche-tag">${T("À l'affiche", "Now showing")}</span>
-        ${duo.map((f, i) => `
-        <a class="affiche-half ${i ? "right" : "left"}" href="#/film/${f.slug}">
-          <span class="affiche-txt">
-            <b>${esc(f.title)}</b>
-            ${stars(f.rating)}
-            <span class="affiche-go">${T("Lire la critique →", "Read the review →")}</span>
-          </span>
-        </a>`).join("")}
-      </section>`;
-  }
-
   function home() {
     const une = bySlug[A_LA_UNE];
     const last = reviewed.find(f => f !== une) || reviewed[0];
@@ -183,7 +161,6 @@
       </a>`;
     };
     return `
-      ${affiche()}
       ${art ? `
       <a class="une une-art" href="#/article/${art.slug}">
         <img src="${esc(art.cover)}" alt="">
