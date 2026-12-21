@@ -203,9 +203,48 @@ def main():
         "lists": lists,
     }
     (ROOT / "assets" / "data.js").write_text("window.SITE_DATA = " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8")
+    write_feed(out)
     print(f"{len(out)} films, {data['stats']['reviews']} critiques, {len(lists)} listes, "
           f"{sum(1 for f in out if f['poster'])} affiches ({downloaded} nouvelles)")
 
+
+SITE = "https://cedroki.github.io/cest2rick/"
+
+
+def write_feed(films, n=20):
+    """Flux RSS du site (feed.xml) : dernières critiques + articles. Brevo s'en sert pour prévenir les inscrits."""
+    from email.utils import format_datetime
+    from xml.sax.saxutils import escape
+
+    def rfc822(d):
+        return format_datetime(datetime.strptime(d, "%Y-%m-%d").replace(hour=20).astimezone())
+
+    items = []
+    for f in [f for f in films if f["reviews"]][:n]:
+        r = f["reviews"][0]
+        txt = r["s"]["b"] if "s" in r else re.sub(r"\s+", " ", r["text"]).strip()
+        if len(txt) > 300:
+            txt = txt[:300].rsplit(" ", 1)[0] + "…"
+        note = f" — {r['rating']:g}/5" if r["rating"] is not None else ""
+        items.append((r["date"], f"Critique : {f['title']} ({f['year']}){note}", SITE + "#/film/" + f["slug"],
+                      f"film/{f['slug']}/{r['date']}", txt, f.get("poster")))
+    arts = (ROOT / "assets" / "articles.js").read_text(encoding="utf-8")
+    for m in re.finditer(r'slug: "([^"]+)",.*?title: "([^"]+)",\s*subtitle: "([^"]+)",\s*date: "([^"]+)",(?:.*?cover: "([^"?]+))?', arts, re.S):
+        slug, title, sub, d, cover = m.groups()
+        items.append((d, f"Article : {title}", SITE + "#/article/" + slug, "article/" + slug, sub, cover))
+    items.sort(key=lambda i: i[0], reverse=True)
+
+    def item(d, title, link, guid, desc, img):
+        enc = f'\n      <enclosure url="{escape(SITE + img)}" length="0" type="image/jpeg"/>' if img else ""
+        return (f"    <item>\n      <title>{escape(title)}</title>\n      <link>{escape(link)}</link>\n"
+                f'      <guid isPermaLink="false">{escape(guid)}</guid>\n      <pubDate>{rfc822(d)}</pubDate>\n'
+                f"      <description>{escape(desc)}</description>{enc}\n    </item>")
+
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n'
+           "    <title>cest2rick — Carnet de critiques</title>\n"
+           f"    <link>{SITE}</link>\n    <description>Critiques de films et articles par cest2rick.</description>\n"
+           "    <language>fr</language>\n" + "\n".join(item(*i) for i in items) + "\n  </channel>\n</rss>\n")
+    (ROOT / "feed.xml").write_text(xml, encoding="utf-8")
 
 if __name__ == "__main__":
     main()

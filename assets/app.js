@@ -368,13 +368,64 @@
       </div>`;
   }
 
+  /* ---------- Inscription par email (Brevo) ---------- */
+  // Adresse du formulaire Brevo : réglée dans index.html (window.BREVO_FORM). Vide = inscription masquée, rien de bloqué.
+  const BREVO_FORM = window.BREVO_FORM || "";
+  const SUB_KEY = "c2r-inscrit";
+  const isSub = () => { try { return localStorage.getItem(SUB_KEY) === "1"; } catch { return false; } };
+  const setSub = () => { try { localStorage.setItem(SUB_KEY, "1"); } catch { /* navigation privée */ } };
+  const locked = a => a.reserve && BREVO_FORM && !isSub();
+
+  const subscribeBox = gate => `
+    <form class="sub${gate ? " sub-gate" : ""}" novalidate>
+      <div class="label">${gate ? "Réservé aux inscrits" : "Newsletter"}</div>
+      <h3>${gate ? "Inscris-toi pour lire la suite" : "Recevoir les nouvelles critiques"}</h3>
+      <p>Un email à chaque nouvelle critique ou nouvel article. C'est gratuit${gate ? " et ça débloque les articles réservés" : ""}.</p>
+      <div class="sub-row">
+        <input type="email" name="EMAIL" placeholder="ton@email.fr" autocomplete="email" required aria-label="Adresse email">
+        <input type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off" class="sub-hp" aria-hidden="true">
+        <input type="hidden" name="locale" value="fr">
+        <button class="btn" type="submit">S'inscrire</button>
+      </div>
+      <p class="sub-msg" role="status"></p>
+      <p class="sub-note">Tu recevras un mail pour confirmer. Désinscription en un clic dans chaque email.</p>
+    </form>`;
+
+  document.addEventListener("submit", async e => {
+    const form = e.target.closest("form.sub");
+    if (!form) return;
+    e.preventDefault();
+    const email = form.EMAIL.value.trim();
+    const msg = form.querySelector(".sub-msg");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = "Cette adresse email n'a pas l'air valide."; return; }
+    form.querySelector("button").disabled = true;
+    msg.textContent = "Inscription en cours…";
+    try {
+      // Brevo ne renvoie pas de réponse lisible depuis un autre site : on envoie et on considère que c'est passé
+      await fetch(BREVO_FORM, { method: "POST", mode: "no-cors", body: new FormData(form) });
+      setSub();
+      msg.textContent = "Merci ! Regarde ta boîte mail pour confirmer ton inscription.";
+      if (form.classList.contains("sub-gate")) setTimeout(route, 1200);
+      renderFooterSub();
+    } catch {
+      msg.textContent = "L'inscription n'a pas pu être envoyée. Réessaie dans un instant.";
+      form.querySelector("button").disabled = false;
+    }
+  });
+
+  function renderFooterSub() {
+    const box = document.getElementById("sub-footer");
+    if (!box || !BREVO_FORM) return;
+    box.innerHTML = isSub() ? `<p class="sub-done">Tu es inscrit·e à la newsletter. Merci !</p>` : subscribeBox(false);
+  }
+
   /* ---------- Articles ---------- */
   const ARTICLES = window.ARTICLES || [];
   const articleCard = a => `
     <a class="article-card" href="#/article/${a.slug}">
       <div class="ac-img"><img src="${esc(a.cover)}" alt="" loading="lazy"></div>
       <div class="ac-body">
-        <div class="label">${esc(a.kicker)}</div>
+        <div class="label">${esc(a.kicker)}${locked(a) ? ' · <span class="lock">Réservé aux inscrits</span>' : ""}</div>
         <h3>${esc(a.title)}</h3>
         <p>${esc(a.subtitle)}</p>
         <span class="ac-meta">${fmtDate(a.date)} · ${a.minutes} min de lecture</span>
@@ -392,7 +443,8 @@
     const a = ARTICLES.find(x => x.slug === slug);
     if (!a) return notFound();
     setTimeout(() => a.mount && a.mount(app, { byKey, stars, verdict, esc }));
-    return a.render({ byKey, stars, verdict, esc, poster, fmtDate });
+    const html = a.render({ byKey, stars, verdict, esc, poster, fmtDate });
+    return locked(a) ? `<div class="gated"><div class="gated-content" aria-hidden="true">${html}</div>${subscribeBox(true)}</div>` : html;
   }
 
   const notFound = () => `<h1 class="page-title">Bobine introuvable</h1><p class="page-sub"><a class="btn" href="#/">Retour à l'accueil</a></p>`;
@@ -424,4 +476,5 @@
 
   addEventListener("hashchange", route);
   route();
+  renderFooterSub();
 })();

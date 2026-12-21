@@ -561,3 +561,33 @@ body.is-article main { max-width: none; padding: 0 0 96px; }
   .feat p { display: none; }
 }
 .scale-fmt { display: block; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+/* ---------- Inscription newsletter et articles réservés ---------- */
+#sub-footer { max-width: 560px; margin: 0 auto 28px; text-align: left; }
+.sub { background: var(--soft); border-radius: 18px; padding: 24px; color: var(--text); }
+.sub .label { font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 1.5px; }
+.sub h3 { font-family: var(--serif); font-size: 24px; margin: 6px 0 8px; }
+.sub p { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+.sub-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.sub-row input[type=email] {
+  flex: 1 1 220px; min-width: 0; padding: 11px 16px; border-radius: 999px; font: inherit; font-size: 15px;
+  border: 1px solid #d9d5cf; background: var(--bg); color: var(--text);
+}
+.sub-row input[type=email]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sub-row .btn { border: 0; cursor: pointer; font-family: inherit; }
+.sub-row .btn:disabled { opacity: .5; cursor: default; }
+.sub-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.sub .sub-msg { color: var(--text); font-weight: 500; margin: 10px 0 0; min-height: 1em; }
+.sub .sub-msg:empty { display: none; }
+.sub .sub-note { font-size: 12px; margin: 10px 0 0; }
+.sub-done { color: var(--muted); }
+.lock { color: var(--text); }
+.gated { position: relative; }
+.gated-content {
+  max-height: calc(100vh + 520px); overflow: hidden; pointer-events: none; user-select: none;
+  -webkit-mask-image: linear-gradient(#000 calc(100vh + 60px), transparent calc(100vh + 480px));
+  mask-image: linear-gradient(#000 calc(100vh + 60px), transparent calc(100vh + 480px));
+}
+.sub-gate { position: relative; max-width: 560px; margin: -160px auto 0; padding: 32px; box-shadow: 0 20px 60px rgba(0,0,0,.12); background: var(--bg); }
+@media (max-width: 600px) { .sub-gate { margin: -120px 16px 0; padding: 24px; } }
+body:has(.sub-gate) #sub-footer { display: none; }
