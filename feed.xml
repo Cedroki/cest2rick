@@ -6,6 +6,14 @@
     <description>Film reviews and articles by cest2rick.</description>
     <language>en</language>
     <item>
+      <title>Review: Unforgiven (1992) — 3/5</title>
+      <link>https://cedroki.github.io/cest2rick/#/film/unforgiven-1992</link>
+      <guid isPermaLink="false">film/unforgiven-1992/2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 20:00:00 +0100</pubDate>
+      <description>Your couscous is just alright: 3 stars for the soundtrack and the nice shots, but it doesn't really get your head nodding.</description>
+      <enclosure url="https://cedroki.github.io/cest2rick/assets/posters/unforgiven-1992.jpg" length="0" type="image/jpeg"/>
+    </item>
+    <item>
       <title>Review: Avengers: Doomsday (2026) — 4/5</title>
       <link>https://cedroki.github.io/cest2rick/#/film/avengers-doomsday-2026</link>
       <guid isPermaLink="false">film/avengers-doomsday-2026/2026-12-20</guid>
@@ -164,14 +172,6 @@
       <pubDate>Wed, 18 Nov 2026 20:00:00 +0100</pubDate>
       <description>Controlled body horror, a well-crafted plot and an ending that makes sense.</description>
       <enclosure url="https://cedroki.github.io/cest2rick/assets/posters/clayface-2026.jpg" length="0" type="image/jpeg"/>
-    </item>
-    <item>
-      <title>Review: Hope (2026) — 2.5/5</title>
-      <link>https://cedroki.github.io/cest2rick/#/film/hope-2026</link>
-      <guid isPermaLink="false">film/hope-2026/2026-11-16</guid>
-      <pubDate>Mon, 16 Nov 2026 20:00:00 +0100</pubDate>
-      <description>Both brilliant and atrociously bad: the flaws end up winning.</description>
-      <enclosure url="https://cedroki.github.io/cest2rick/assets/posters/hope-2026.jpg" length="0" type="image/jpeg"/>
     </item>
   </channel>
 </rss>
