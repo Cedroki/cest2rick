@@ -6,6 +6,22 @@
     <description>Film reviews and articles by cest2rick.</description>
     <language>en</language>
     <item>
+      <title>Review: American Beauty (1999) — 3.5/5</title>
+      <link>https://cedroki.github.io/cest2rick/#/film/american-beauty-1999</link>
+      <guid isPermaLink="false">film/american-beauty-1999/2026-12-29</guid>
+      <pubDate>Tue, 29 Dec 2026 20:00:00 +0100</pubDate>
+      <description>Yeah, good.</description>
+      <enclosure url="https://cedroki.github.io/cest2rick/assets/posters/american-beauty-1999.jpg" length="0" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Review: Guardians of the Galaxy Vol. 3 (2023) — 4.5/5</title>
+      <link>https://cedroki.github.io/cest2rick/#/film/guardians-of-the-galaxy-vol-3-2023</link>
+      <guid isPermaLink="false">film/guardians-of-the-galaxy-vol-3-2023/2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 20:00:00 +0100</pubDate>
+      <description>James Gunn knows how to make superhero movies damn it, now that's Marvel.</description>
+      <enclosure url="https://cedroki.github.io/cest2rick/assets/posters/guardians-of-the-galaxy-vol-3-2023.jpg" length="0" type="image/jpeg"/>
+    </item>
+    <item>
       <title>Review: Unforgiven (1992) — 3/5</title>
       <link>https://cedroki.github.io/cest2rick/#/film/unforgiven-1992</link>
       <guid isPermaLink="false">film/unforgiven-1992/2026-12-26</guid>
@@ -156,22 +172,6 @@
       <pubDate>Wed, 02 Dec 2026 20:00:00 +0100</pubDate>
       <description>Very well shot and paced, but it lacks a real point to conclude.</description>
       <enclosure url="https://cedroki.github.io/cest2rick/assets/posters/you-can-see-everything-2026.jpg" length="0" type="image/jpeg"/>
-    </item>
-    <item>
-      <title>Review: Incendies (2010) — 4.5/5</title>
-      <link>https://cedroki.github.io/cest2rick/#/film/incendies-2010</link>
-      <guid isPermaLink="false">film/incendies-2010/2026-11-24</guid>
-      <pubDate>Tue, 24 Nov 2026 20:00:00 +0100</pubDate>
-      <description>Gripping and devastating: Villeneuve hits hard.</description>
-      <enclosure url="https://cedroki.github.io/cest2rick/assets/posters/incendies-2010.jpg" length="0" type="image/jpeg"/>
-    </item>
-    <item>
-      <title>Review: Clayface (2026) — 4/5</title>
-      <link>https://cedroki.github.io/cest2rick/#/film/clayface-2026</link>
-      <guid isPermaLink="false">film/clayface-2026/2026-11-18</guid>
-      <pubDate>Wed, 18 Nov 2026 20:00:00 +0100</pubDate>
-      <description>Controlled body horror, a well-crafted plot and an ending that makes sense.</description>
-      <enclosure url="https://cedroki.github.io/cest2rick/assets/posters/clayface-2026.jpg" length="0" type="image/jpeg"/>
     </item>
   </channel>
 </rss>
